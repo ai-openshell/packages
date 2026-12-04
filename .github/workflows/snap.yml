@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: Snap
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snap-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build Snap (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Canonical's snapcraft image builds on the container itself
+      # (SNAPCRAFT_BUILD_ENVIRONMENT=host) and runs `snapcraft pack` in
+      # /project, so no LXD instance or base image download is involved.
+      - name: Build snap
+        env:
+          ARCH: ${{ matrix.arch }}
+          SNAPCRAFT_IMAGE: ghcr.io/canonical/snapcraft:8_core24@sha256:f51fc5081f844bece0bb69d7b19a9c543f4666685da630dd9f9f7d0fb74e08f5
+        run: |
+          set -euo pipefail
+          volume="openshell-snap-${GITHUB_RUN_ID}-${ARCH}"
+          docker volume create "${volume}" >/dev/null
+          mkdir -p snapcraft-logs
+          docker run --rm --platform "linux/${ARCH}" \
+            --volume "${PWD}:/input:ro" \
+            --volume "${volume}:/project" \
+            --entrypoint /bin/sh \
+            "${SNAPCRAFT_IMAGE}" \
+            -c 'cp -a /input/snap /project/'
+          docker run --rm --platform "linux/${ARCH}" \
+            --volume "${volume}:/project" \
+            --volume "${PWD}/snapcraft-logs:/root/.local/state/snapcraft/log" \
+            "${SNAPCRAFT_IMAGE}"
+          docker run --rm --platform "linux/${ARCH}" \
+            --volume "${volume}:/project:ro" \
+            --volume "${PWD}:/output" \
+            --entrypoint /bin/sh \
+            "${SNAPCRAFT_IMAGE}" \
+            -c 'cp /project/*.snap /output/ && chown "$1" /output/*.snap' sh "$(id -u):$(id -g)"
+
+      - name: Upload snapcraft logs on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: snapcraft-logs-${{ matrix.arch }}
+          path: snapcraft-logs/snapcraft-*.log
+          retention-days: 7
+
+      - name: Upload snap
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: snap-linux-${{ matrix.arch }}
+          path: "*.snap"
+          if-no-files-found: error
+          retention-days: 5
