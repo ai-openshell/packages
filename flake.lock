@@ -1,0 +1,46 @@
+{
+  "nodes": {
+    "desktop": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796234012,
+        "narHash": "sha256-FqTLBvLFnSTl8LUJY1/wjTF6+jYD0axvkomg2444Qg4=",
+        "owner": "ai-openshell",
+        "repo": "desktop",
+        "rev": "bda286f02c74e9e66c46e0285d96d3fc61454969",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ai-openshell",
+        "repo": "desktop",
+        "rev": "bda286f02c74e9e66c46e0285d96d3fc61454969",
+        "type": "github"
+      }
+    },
+    "openshell": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796126481,
+        "narHash": "sha256-t9iFSyZDBXYf5H+D39+Rcd1+Xfwfp/y09rm3FU7nU+Q=",
+        "owner": "ai-openshell",
+        "repo": "openshell",
+        "rev": "2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ai-openshell",
+        "ref": "v0.1.11",
+        "repo": "openshell",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "desktop": "desktop",
+        "openshell": "openshell"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
