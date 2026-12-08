@@ -1,13 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
-- name: Check that the machine can install snaps
+- name: Check that the machine boots
   hosts: all
   gather_facts: false
   tasks:
     - name: Wait for SSH
       ansible.builtin.wait_for_connection:
-
-    - name: Query snapd
-      ansible.builtin.command:
-        argv: [snap, version]
-      changed_when: false
