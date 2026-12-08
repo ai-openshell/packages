@@ -13,7 +13,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     openshell = {
-      url = "github:ai-openshell/openshell/v0.1.11";
+      url = "github:ai-openshell/openshell/v0.1.12-pre.5";
       flake = false;
     };
     desktop = {
