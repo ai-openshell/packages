@@ -37,7 +37,11 @@
       ];
 
       perSystem =
-        { pkgs, ... }:
+        { pkgs, lib, ... }:
+        let
+          lock = builtins.fromJSON (builtins.readFile ./flake.lock);
+          version = lib.removePrefix "v" lock.nodes.openshell.original.ref;
+        in
         {
           treefmt = {
             projectRootFile = "flake.nix";
@@ -46,6 +50,11 @@
               enable = true;
               settings.formatter.retain_line_breaks_single = true;
             };
+          };
+
+          packages.snap-project = pkgs.callPackage ./snap {
+            inherit (inputs) openshell desktop;
+            inherit version;
           };
 
           packages.tmachine = pkgs.callPackage ./tests/tmachine { inherit (inputs) openshell; };
