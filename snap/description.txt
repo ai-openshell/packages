@@ -75,4 +75,3 @@ credentials, and register its HTTPS endpoint:
 The user and system gateways have separate state. See the OpenShell
 installation guide before changing `gateway-mode`; use `gateway-mode=disable`
 to stop both services while preserving the current TLS directory.
-
