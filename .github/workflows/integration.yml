@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: Integration
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ubuntu:
+    name: Ubuntu
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The tmachine binary and the Ubuntu image come from OpenShell's cache.
+      # The image must not be rebuilt here: a rebuild has other contents, and
+      # the setup layer below is keyed on them.
+      - uses: DeterminateSystems/determinate-nix-action@e847f25223456b3058e12f7fc9d777b6a6f25060 # v3.23.2
+        with:
+          extra-conf: |
+            extra-substituters = https://openshell.cachix.org
+            extra-trusted-public-keys = openshell.cachix.org-1:OAr5MunsfH5PZvUsfD08OtGx5RtcwdNZGJdU5FqLm5w=
+
+      - name: Compute the tmachine setup layer key
+        id: layer-key
+        run: echo "key=$(nix run .#tmachine -- layer-key ubuntu)" >>"$GITHUB_OUTPUT"
+
+      - name: Cache the tmachine setup layer
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/tmachine/disks/setup/*.qcow2
+          key: tmachine-${{ runner.os }}-${{ runner.arch }}-${{ steps.layer-key.outputs.key }}
+
+      - name: Boot the machine
+        run: nix run .#tmachine -- test ubuntu none boot
