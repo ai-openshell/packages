@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Install the OpenShell snap
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+
+    - name: Copy the snap
+      ansible.builtin.copy:
+        src: "{{ openshell_snap }}"
+        dest: /var/tmp/openshell.snap
+        mode: "0644"
+
+    - name: Allow snaps with user daemons
+      become: true
+      ansible.builtin.command:
+        argv: [snap, set, system, experimental.user-daemons=true]
+      changed_when: true
+
+    - name: Install the snap
+      become: true
+      ansible.builtin.command:
+        argv: [snap, install, --dangerous, /var/tmp/openshell.snap]
+      changed_when: true
+
+    - name: Connect the interfaces that the store connects on its own
+      become: true
+      ansible.builtin.command:
+        argv: [snap, connect, "openshell:{{ item }}"]
+      changed_when: true
+      loop:
+        - docker
+        - log-observe
+        - system-observe
+
+    - name: Start the user gateway
+      ansible.builtin.systemd_service:
+        name: snap.openshell.user-gateway.service
+        scope: user
+        enabled: true
+        state: started
+
+    - name: Wait for the gateway
+      ansible.builtin.wait_for:
+        port: 17670
+
+    - name: Register the gateway
+      ansible.builtin.command:
+        argv: [openshell, gateway, add, "https://127.0.0.1:17670", --local, --name, openshell]
+      changed_when: true
