@@ -2,8 +2,17 @@
 {
   description = "Packages for OpenShell";
 
+  # The tmachine binary and the Ubuntu image it boots come from this cache.
+  nixConfig = {
+    extra-substituters = [ "https://openshell.cachix.org" ];
+    extra-trusted-public-keys = [
+      "openshell.cachix.org-1:OAr5MunsfH5PZvUsfD08OtGx5RtcwdNZGJdU5FqLm5w="
+    ];
+  };
+
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # The same nixpkgs as openshell, so its cache holds what we build with it.
+    nixpkgs.follows = "openshell/nixpkgs";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
@@ -12,10 +21,7 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    openshell = {
-      url = "github:ai-openshell/openshell/v0.1.12-pre.5";
-      flake = false;
-    };
+    openshell.url = "github:ai-openshell/openshell/v0.1.12-pre.5";
     desktop = {
       url = "github:ai-openshell/desktop/bda286f02c74e9e66c46e0285d96d3fc61454969";
       flake = false;
@@ -32,9 +38,15 @@
         "aarch64-linux"
       ];
 
-      perSystem.treefmt = {
-        projectRootFile = "flake.nix";
-        programs.nixfmt.enable = true;
-      };
+      perSystem =
+        { pkgs, ... }:
+        {
+          treefmt = {
+            projectRootFile = "flake.nix";
+            programs.nixfmt.enable = true;
+          };
+
+          packages.tmachine = pkgs.callPackage ./tests/tmachine { inherit (inputs) openshell; };
+        };
     };
 }
