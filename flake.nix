@@ -44,6 +44,10 @@
           treefmt = {
             projectRootFile = "flake.nix";
             programs.nixfmt.enable = true;
+            programs.yamlfmt = {
+              enable = true;
+              settings.formatter.retain_line_breaks_single = true;
+            };
           };
 
           packages.tmachine = pkgs.callPackage ./tests/tmachine { inherit (inputs) openshell; };
