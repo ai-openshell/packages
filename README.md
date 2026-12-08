@@ -36,3 +36,12 @@ then update the lock:
 ```sh
 nix flake update openshell
 ```
+
+## Formatting
+
+Format the repository, and check that it is formatted:
+
+```sh
+nix fmt
+nix flake check
+```
