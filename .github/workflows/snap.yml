@@ -43,7 +43,7 @@ jobs:
           extra-conf: |
             accept-flake-config = true
 
-      # The project links its sources into the Nix store, which the snapcraft
+      # The project links its sources into the Nix store, which the build
       # container cannot see, so copy them.
       - name: Assemble the snapcraft project
         run: |
@@ -51,48 +51,25 @@ jobs:
           cp -rL "$(nix build --no-link --print-out-paths .#snap-project)" project
           chmod -R u+w project
 
-      # Canonical's snapcraft image builds on the container itself
-      # (SNAPCRAFT_BUILD_ENVIRONMENT=host) and runs `snapcraft pack` in
-      # /project, so no LXD instance or base image download is involved.
       - name: Build snap
-        env:
-          ARCH: ${{ matrix.arch }}
-          SNAPCRAFT_IMAGE: ghcr.io/canonical/snapcraft:8_core24@sha256:f51fc5081f844bece0bb69d7b19a9c543f4666685da630dd9f9f7d0fb74e08f5
-        run: |
-          set -euo pipefail
-          volume="openshell-snap-${GITHUB_RUN_ID}-${ARCH}"
-          docker volume create "${volume}" >/dev/null
-          mkdir -p snapcraft-logs
-          docker run --rm --platform "linux/${ARCH}" \
-            --volume "${PWD}/project:/input:ro" \
-            --volume "${volume}:/project" \
-            --entrypoint /bin/sh \
-            "${SNAPCRAFT_IMAGE}" \
-            -c 'cp -a /input/. /project/'
-          docker run --rm --platform "linux/${ARCH}" \
-            --volume "${volume}:/project" \
-            --volume "${PWD}/snapcraft-logs:/root/.local/state/snapcraft/log" \
-            "${SNAPCRAFT_IMAGE}"
-          docker run --rm --platform "linux/${ARCH}" \
-            --volume "${volume}:/project:ro" \
-            --volume "${PWD}:/output" \
-            --entrypoint /bin/sh \
-            "${SNAPCRAFT_IMAGE}" \
-            -c 'cp /project/*.snap /output/ && chown "$1" /output/*.snap' sh "$(id -u):$(id -g)"
+        id: snapcraft
+        uses: snapcore/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
+        with:
+          path: project
 
       - name: Upload snapcraft logs on failure
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: snapcraft-logs-${{ matrix.arch }}
-          path: snapcraft-logs/snapcraft-*.log
+          path: ~/.local/state/snapcraft/log/snapcraft-*.log
           retention-days: 7
 
       - name: Upload snap
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: snap-linux-${{ matrix.arch }}
-          path: "*.snap"
+          path: ${{ steps.snapcraft.outputs.snap }}
           if-no-files-found: error
           retention-days: 5
 
