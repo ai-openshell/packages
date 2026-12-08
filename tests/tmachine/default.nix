@@ -14,7 +14,7 @@ let
     pkgs = openshell.inputs.nixpkgs.legacyPackages.${system};
   };
   config = (formats.yaml { }).generate "tmachine-config.yaml" (
-    import ./config.nix { ubuntuImage = images.ubuntu; }
+    import ./config.nix { inherit images; }
   );
 in
 writeShellApplication {

@@ -1,10 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
-{ ubuntuImage }:
+{ images }:
 {
   machines = [
     {
       name = "ubuntu";
-      base_image = "${ubuntuImage}";
+      base_image = "${images.ubuntu}";
+    }
+    {
+      name = "fedora";
+      base_image = "${images.fedora}";
     }
   ];
 
@@ -15,6 +19,14 @@
       setup = {
         use_galaxy = false;
         playbooks = [ "${./playbooks/snapd.yaml}" ];
+      };
+    }
+    {
+      name = "fedora";
+      machine = "fedora";
+      setup = {
+        use_galaxy = false;
+        playbooks = [ ];
       };
     }
   ];
