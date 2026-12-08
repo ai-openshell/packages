@@ -23,3 +23,28 @@
       ansible.builtin.command:
         argv: [snap, wait, system, seed.loaded]
       changed_when: false
+
+    - name: Install the current snapd and the base of the OpenShell snap
+      ansible.builtin.command:
+        argv: [snap, install, "{{ item }}"]
+      changed_when: true
+      loop:
+        - snapd
+        - core24
+
+    - name: Install Docker
+      ansible.builtin.apt:
+        name: docker.io
+        update_cache: true
+        install_recommends: false
+
+    - name: Let the tmachine user reach Docker
+      ansible.builtin.user:
+        name: tmachine
+        groups: docker
+        append: true
+
+    - name: Keep the user services of tmachine running without a login
+      ansible.builtin.command:
+        argv: [loginctl, enable-linger, tmachine]
+      changed_when: true
