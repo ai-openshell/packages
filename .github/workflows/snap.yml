@@ -82,7 +82,7 @@ jobs:
   test:
     name: Test Snap
     needs: build
-    uses: ./.github/workflows/integration.yml
+    uses: $/.github/workflows/integration.yml
     with:
       environment: ubuntu
       installer: snap
