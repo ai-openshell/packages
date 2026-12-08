@@ -4,6 +4,10 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -19,29 +23,26 @@
   };
 
   outputs =
-    {
-      self,
-      nixpkgs,
-      treefmt-nix,
-      openshell,
-      desktop,
-    }:
-    let
+    inputs@{ flake-parts, ... }:
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [ inputs.treefmt-nix.flakeModule ];
+
       systems = [
         "x86_64-linux"
         "aarch64-linux"
       ];
-      forEachSystem = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-      treefmt = pkgs: treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
-      sources = { inherit openshell desktop; };
-      lock = builtins.fromJSON (builtins.readFile ./flake.lock);
-    in
-    {
-      inherit sources;
-      formatter = forEachSystem (pkgs: (treefmt pkgs).config.build.wrapper);
-      checks = forEachSystem (pkgs: {
-        formatting = (treefmt pkgs).config.build.check self;
-      });
-      metadata = builtins.mapAttrs (import ./nix/metadata.nix { inherit lock; }) sources;
+
+      perSystem.treefmt = {
+        projectRootFile = "flake.nix";
+        programs.nixfmt.enable = true;
+      };
+
+      flake = rec {
+        sources = { inherit (inputs) openshell desktop; };
+        metadata = builtins.mapAttrs (_: source: {
+          rev = source.rev or null;
+          inherit (source) narHash;
+        }) sources;
+      };
     };
 }
