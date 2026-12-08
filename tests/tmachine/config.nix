@@ -38,12 +38,18 @@
       playbooks = [ ];
       inputs = { };
     }
+    {
+      name = "snap";
+      use_galaxy = false;
+      playbooks = [ "${./playbooks/snap.yaml}" ];
+      inputs.openshell_snap = "artifacts/openshell.snap";
+    }
   ];
 
   testsuites = [
     {
-      name = "boot";
-      playbooks = [ "${./playbooks/boot.yaml}" ];
+      name = "smoke";
+      playbooks = [ "${./playbooks/smoke.yaml}" ];
       inputs = { };
     }
   ];

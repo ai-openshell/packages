@@ -3,27 +3,37 @@
 name: Integration
 
 on:
-  pull_request:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      environment:
+        description: The tmachine environment to test in
+        required: true
+        type: string
+      installer:
+        description: The tmachine installer of the package under test
+        required: true
+        type: string
+      testsuite:
+        description: The tmachine test suite to run
+        type: string
+        default: smoke
+      artifact:
+        description: The artifact that holds the files the installer reads, downloaded into artifacts/
+        required: true
+        type: string
 
 permissions:
   contents: read
 
-concurrency:
-  group: integration-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  boot:
-    name: Boot (${{ matrix.environment }})
-    strategy:
-      fail-fast: false
-      matrix:
-        environment: [ubuntu, fedora]
+  test:
+    name: ${{ inputs.testsuite }}
     runs-on: openshell-hosted-amd64-8
     timeout-minutes: 30
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      INSTALLER: ${{ inputs.installer }}
+      TESTSUITE: ${{ inputs.testsuite }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,10 +45,13 @@ jobs:
           extra-conf: |
             accept-flake-config = true
 
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ inputs.artifact }}
+          path: artifacts
+
       - name: Compute the tmachine setup layer key
         id: layer-key
-        env:
-          ENVIRONMENT: ${{ matrix.environment }}
         run: echo "key=$(nix run .#tmachine -- layer-key "$ENVIRONMENT")" >>"$GITHUB_OUTPUT"
 
       - name: Cache the tmachine setup layer
@@ -47,7 +60,5 @@ jobs:
           path: ~/.cache/tmachine/disks/setup/*.qcow2
           key: tmachine-${{ runner.os }}-${{ runner.arch }}-${{ steps.layer-key.outputs.key }}
 
-      - name: Boot the machine
-        env:
-          ENVIRONMENT: ${{ matrix.environment }}
-        run: nix run .#tmachine -- test "$ENVIRONMENT" none boot
+      - name: Run the test suite
+        run: nix run .#tmachine -- test "$ENVIRONMENT" "$INSTALLER" "$TESTSUITE"

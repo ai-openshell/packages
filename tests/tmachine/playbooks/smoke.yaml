@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Run a command in a sandbox
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+
+    - name: Query the version
+      ansible.builtin.command:
+        argv: [openshell, --version]
+      changed_when: false
+
+    - name: Query the gateway
+      ansible.builtin.command:
+        argv: [openshell, status]
+      changed_when: false
+
+    - name: Create a sandbox
+      ansible.builtin.command:
+        argv: [openshell, sandbox, create, --name, smoke, --detach]
+      changed_when: true
+
+    - name: Run a command in the sandbox
+      ansible.builtin.command:
+        argv: [openshell, sandbox, exec, smoke, --, echo, hello]
+      register: exec
+      changed_when: false
+      failed_when: exec.rc != 0 or exec.stdout != "hello"
+
+    - name: Delete the sandbox
+      ansible.builtin.command:
+        argv: [openshell, sandbox, delete, smoke]
+      changed_when: true

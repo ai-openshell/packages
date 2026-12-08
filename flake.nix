@@ -29,26 +29,24 @@
   outputs =
     inputs@{ flake-parts, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
-      imports = [ inputs.treefmt-nix.flakeModule ];
+      imports = [
+        inputs.treefmt-nix.flakeModule
+        ./snap/flake-module.nix
+        ./tests/tmachine/flake-module.nix
+      ];
 
       systems = [
         "x86_64-linux"
         "aarch64-linux"
       ];
 
-      perSystem =
-        { pkgs, ... }:
-        {
-          treefmt = {
-            projectRootFile = "flake.nix";
-            programs.nixfmt.enable = true;
-            programs.yamlfmt = {
-              enable = true;
-              settings.formatter.retain_line_breaks_single = true;
-            };
-          };
-
-          packages.tmachine = pkgs.callPackage ./tests/tmachine { inherit (inputs) openshell; };
+      perSystem.treefmt = {
+        projectRootFile = "flake.nix";
+        programs.nixfmt.enable = true;
+        programs.yamlfmt = {
+          enable = true;
+          settings.formatter.retain_line_breaks_single = true;
         };
+      };
     };
 }
