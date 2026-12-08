@@ -36,13 +36,5 @@
         projectRootFile = "flake.nix";
         programs.nixfmt.enable = true;
       };
-
-      flake = rec {
-        sources = { inherit (inputs) openshell desktop; };
-        metadata = builtins.mapAttrs (_: source: {
-          rev = source.rev or null;
-          inherit (source) narHash;
-        }) sources;
-      };
     };
 }
