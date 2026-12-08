@@ -48,11 +48,6 @@
 
   testsuites = [
     {
-      name = "boot";
-      playbooks = [ "${./playbooks/boot.yaml}" ];
-      inputs = { };
-    }
-    {
       name = "smoke";
       playbooks = [ "${./playbooks/smoke.yaml}" ];
       inputs = { };

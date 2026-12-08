@@ -35,13 +35,7 @@ Run `snapcraft pack` in `project`.
 
 ## Integration tests
 
-Run the integration tests in an Ubuntu or a Fedora virtual machine. This needs
-Linux with KVM:
-
-```sh
-nix run .#tmachine -- test ubuntu none boot
-nix run .#tmachine -- test fedora none boot
-```
+The integration tests run in a virtual machine. This needs Linux with KVM.
 
 Install a snap and run a sandbox with it. The snap is read from
 `artifacts/openshell.snap`:
