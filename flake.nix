@@ -13,7 +13,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     openshell = {
-      url = "github:ai-openshell/openshell/v0.1.11";
+      url = "github:ai-openshell/openshell/v0.1.12-pre.5";
       flake = false;
     };
     desktop = {
@@ -35,14 +35,6 @@
       perSystem.treefmt = {
         projectRootFile = "flake.nix";
         programs.nixfmt.enable = true;
-      };
-
-      flake = rec {
-        sources = { inherit (inputs) openshell desktop; };
-        metadata = builtins.mapAttrs (_: source: {
-          rev = source.rev or null;
-          inherit (source) narHash;
-        }) sources;
       };
     };
 }

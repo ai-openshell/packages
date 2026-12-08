@@ -56,16 +56,16 @@
     "openshell": {
       "flake": false,
       "locked": {
-        "lastModified": 1796126481,
-        "narHash": "sha256-t9iFSyZDBXYf5H+D39+Rcd1+Xfwfp/y09rm3FU7nU+Q=",
+        "lastModified": 1796711824,
+        "narHash": "sha256-60jQVGYOa7CeOIbO9hTiN9cx4wB09ANyk9GFYdu+LRQ=",
         "owner": "ai-openshell",
         "repo": "openshell",
-        "rev": "2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2",
+        "rev": "2b9b535669d7348d109ca3193a8114eb30d53435",
         "type": "github"
       },
       "original": {
         "owner": "ai-openshell",
-        "ref": "v0.1.11",
+        "ref": "v0.1.12-pre.5",
         "repo": "openshell",
         "type": "github"
       }
