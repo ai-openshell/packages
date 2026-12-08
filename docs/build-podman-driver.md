@@ -2,7 +2,7 @@
 
 # Building the Podman Driver from Source on Fedora
 
-This guide documents how to build `openshell-driver-podman` from the OpenShell `v0.1.11` source on a clean Fedora system and verify it with a `v0.1.11` gateway running rootless Podman.
+This guide documents how to build `openshell-driver-podman` from the OpenShell `v0.1.11` source on a clean Fedora system and verify it with a `v0.1.11` gateway running rootless Podman. For normal installations, you can use the prebuilt `openshell-driver-podman-*` release tarball directly; build from source when preparing distro packages (such as RPMs), targeting a different system baseline, or testing driver changes.
 
 ## Verified Environment
 
@@ -13,7 +13,7 @@ This guide documents how to build `openshell-driver-podman` from the OpenShell `
 | Rust / Cargo | `rustc 1.100.0` / `cargo 1.100.0` (`1.100.0-1.fc44`) |
 | Podman | `5.8.9` (rootless, `cgroups v2`, `netavark`, `pasta`) |
 | Source Tag | `ai-openshell/openshell` `v0.1.11` |
-| Linux Kernel (runtime test) | `6.18.58.1` (cgroups v2 and Linux 6.2+ / Landlock ABI v3+ required at runtime) |
+| Linux Kernel (runtime test) | `6.18.58.1` (`cgroups v2` and Landlock ABI 3 or newer, with Landlock enabled, required at runtime) |
 
 > **Rust toolchain note:** `rust-toolchain.toml` in OpenShell `v0.1.11` specifies channel `1.95.0` for `rustup`. On Fedora 44 without `rustup`, the distro `rust` and `cargo` packages (`1.100.0`) build `openshell-driver-podman` and pass its library unit tests cleanly.
 
@@ -36,7 +36,8 @@ sudo dnf install -y git gcc cmake rust cargo
 Clone `ai-openshell/openshell` at tag `v0.1.11` and build only the Podman driver crate in release mode using the checked-in `Cargo.lock`:
 
 ```shell
-git clone --depth 1 --branch v0.1.11 https://github.com/ai-openshell/openshell.git
+OPENSHELL_VERSION=v0.1.11
+git clone --depth 1 --branch "${OPENSHELL_VERSION}" https://github.com/ai-openshell/openshell.git
 cd openshell
 cargo build --release --locked -p openshell-driver-podman
 ```
@@ -95,17 +96,22 @@ If either output is empty, add ranges with `sudo usermod --add-subuids 100000-16
 systemctl --user enable --now podman.socket
 ```
 
-> **WSL2 / container host note:** OpenShell sandboxes require `cgroups v2` and **Linux 6.2+** (Landlock ABI v3 or newer). On older kernels (such as Linux 5.15 with Landlock ABI v1), the driver connects to Podman, but sandbox startup fails the Landlock probe.
+> **WSL2 / container host note:** OpenShell sandboxes require `cgroups v2` and **Landlock ABI 3 or newer, which usually means Linux 6.2 or newer, with Landlock enabled** (see the [OpenShell support matrix](https://github.com/ai-openshell/openshell/blob/main/docs/about/support-matrix.mdx#kernel-requirements)). A kernel version alone does not establish support: on older kernels (such as Linux 5.15 with Landlock ABI v1) or hosts with Landlock disabled, the driver connects to Podman, but sandbox startup fails the Landlock probe.
 
-### Install the `v0.1.11` gateway and CLI
+### Install the matching gateway and CLI
 
-Download and install the matching `v0.1.11` `openshell-gateway` and `openshell` CLI binaries (without downloading `openshell-driver-podman`; on `aarch64`, replace `x86_64` with `aarch64` in the tarball names):
+Download, verify SHA-256 checksums, and install the matching `openshell-gateway` and `openshell` CLI binaries (without downloading `openshell-driver-podman`; on `aarch64`, replace `x86_64` with `aarch64` in the tarball names):
 
 ```shell
-mkdir -p ~/.local/bin /tmp/openshell-v0.1.11
-cd /tmp/openshell-v0.1.11
-curl -fsSLO https://github.com/ai-openshell/openshell/releases/download/v0.1.11/openshell-x86_64-unknown-linux-musl.tar.gz
-curl -fsSLO https://github.com/ai-openshell/openshell/releases/download/v0.1.11/openshell-gateway-x86_64-unknown-linux-gnu.tar.gz
+OPENSHELL_VERSION=v0.1.11
+mkdir -p ~/.local/bin "/tmp/openshell-${OPENSHELL_VERSION}"
+cd "/tmp/openshell-${OPENSHELL_VERSION}"
+curl -fsSLO "https://github.com/ai-openshell/openshell/releases/download/${OPENSHELL_VERSION}/openshell-x86_64-unknown-linux-musl.tar.gz"
+curl -fsSLO "https://github.com/ai-openshell/openshell/releases/download/${OPENSHELL_VERSION}/openshell-checksums-sha256.txt"
+curl -fsSLO "https://github.com/ai-openshell/openshell/releases/download/${OPENSHELL_VERSION}/openshell-gateway-x86_64-unknown-linux-gnu.tar.gz"
+curl -fsSLO "https://github.com/ai-openshell/openshell/releases/download/${OPENSHELL_VERSION}/openshell-gateway-checksums-sha256.txt"
+sha256sum --check --ignore-missing openshell-checksums-sha256.txt
+sha256sum --check --ignore-missing openshell-gateway-checksums-sha256.txt
 tar -xzf openshell-x86_64-unknown-linux-musl.tar.gz -C ~/.local/bin
 tar -xzf openshell-gateway-x86_64-unknown-linux-gnu.tar.gz -C ~/.local/bin
 export PATH="$HOME/.local/bin:$PATH"
@@ -113,7 +119,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ### Configure and start the gateway
 
-Create `~/.config/openshell/gateway.toml` pinning the Podman driver and pointing `driver_dir` to your built binary:
+Create `~/.config/openshell/gateway.toml` pinning the Podman driver. Setting `driver_dir` is optional when you install into `~/.local/libexec/openshell` (the gateway already searches that directory by default via `default_driver_search_dirs`); it is included below to make the path explicit or point to another custom directory:
 
 ```shell
 mkdir -p ~/.config/openshell ~/.local/state/openshell/tls
@@ -130,12 +136,12 @@ health_check_interval_secs = 10
 EOF
 ```
 
-Validate configuration, generate local TLS certificates, and start the gateway under your user systemd session:
+Validate configuration, generate local TLS certificates, and start the gateway under your user systemd session (passing `--collect` so failed units do not linger):
 
 ```shell
 openshell-gateway config preflight
 openshell-gateway generate-certs --output-dir ~/.local/state/openshell/tls --server-san host.openshell.internal
-systemd-run --user --unit=openshell-gateway-test --property=WorkingDirectory="$HOME" \
+systemd-run --user --collect --unit=openshell-gateway-test --property=WorkingDirectory="$HOME" \
   --setenv=HOME="$HOME" --setenv=XDG_RUNTIME_DIR="/run/user/$(id -u)" \
   "$HOME/.local/bin/openshell-gateway"
 ```
@@ -165,4 +171,14 @@ Clean up the test sandbox and temporary gateway service:
 ```shell
 openshell sandbox delete verify-podman
 systemctl --user stop openshell-gateway-test.service
+```
+
+Note that stopping the test service leaves the local CLI gateway registration (`openshell`), `~/.config/openshell/gateway.toml`, generated TLS files under `~/.local/state/openshell/tls`, temporary downloads under `/tmp/openshell-*`, and any Podman images pulled for the test sandbox behind. To reset everything before a second run, also remove those optional test artifacts:
+
+```shell
+openshell gateway remove openshell
+rm -f ~/.config/openshell/gateway.toml
+rm -rf ~/.local/state/openshell/tls /tmp/openshell-*
+podman image ls
+# Optionally remove pulled test images with: podman rmi <image-id>
 ```
