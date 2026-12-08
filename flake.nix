@@ -13,5 +13,14 @@
     };
   };
 
-  outputs = _: { };
+  outputs =
+    { openshell, desktop, ... }:
+    let
+      sources = { inherit openshell desktop; };
+      lock = builtins.fromJSON (builtins.readFile ./flake.lock);
+    in
+    {
+      inherit sources;
+      metadata = builtins.mapAttrs (import ./nix/metadata.nix { inherit lock; }) sources;
+    };
 }
