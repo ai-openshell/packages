@@ -2,7 +2,7 @@
 
 # Building the Podman Driver from Source on Fedora
 
-This guide documents how to build `openshell-driver-podman` from the OpenShell `v0.1.11` source on a clean Fedora system and verify it with a `v0.1.11` gateway running rootless Podman. For normal installations, you can use the prebuilt `openshell-driver-podman-*` release tarball directly; build from source when preparing distro packages (such as RPMs), targeting a different system baseline, or testing driver changes.
+This guide documents how to build `openshell-driver-podman` from [`ai-openshell/desktop`](https://github.com/ai-openshell/desktop) on a clean Fedora system and verify it with a `v0.1.11` gateway running rootless Podman. For normal installations, you can use the prebuilt `openshell-driver-podman-*` release tarball directly; build from source when preparing distro packages (such as RPMs), targeting a different system baseline, or testing driver changes.
 
 ## Verified Environment
 
@@ -12,10 +12,11 @@ This guide documents how to build `openshell-driver-podman` from the OpenShell `
 | Architecture | `x86_64` |
 | Rust / Cargo | `rustc 1.100.0` / `cargo 1.100.0` (`1.100.0-1.fc44`) |
 | Podman | `5.8.9` (rootless, `cgroups v2`, `netavark`, `pasta`) |
-| Source Tag | `ai-openshell/openshell` `v0.1.11` |
+| Driver Source | [`ai-openshell/desktop`](https://github.com/ai-openshell/desktop) (`main` at `fdfce53`, pinned OpenShell commit `bd934a63`) |
+| Gateway / CLI (runtime test) | `ai-openshell/openshell` `v0.1.11` |
 | Linux Kernel (runtime test) | `6.18.58.1` (`cgroups v2` and Landlock ABI 3 or newer, with Landlock enabled, required at runtime) |
 
-> **Rust toolchain note:** `rust-toolchain.toml` in OpenShell `v0.1.11` specifies channel `1.95.0` for `rustup`. On Fedora 44 without `rustup`, the distro `rust` and `cargo` packages (`1.100.0`) build `openshell-driver-podman` and pass its library unit tests cleanly.
+> **Rust toolchain note:** `rust-toolchain.toml` in `ai-openshell/desktop` specifies channel `1.99.1` for `rustup` (`Cargo.toml` sets `rust-version = "1.94"`). On Fedora 44 without `rustup`, the distro `rust` and `cargo` packages (`1.100.0`) build `openshell-driver-podman` and pass its library unit tests cleanly.
 
 ## 1. Install Build Dependencies
 
@@ -25,39 +26,41 @@ On a clean Fedora system or container, install the required build tools:
 sudo dnf install -y git gcc cmake rust cargo
 ```
 
-- `git` — fetches OpenShell `v0.1.11` and lets `openshell-core`'s build script derive the `0.1.11` version metadata from the tag.
+- `git` — clones `ai-openshell/desktop`, lets Cargo fetch its pinned `ai-openshell/openshell` git dependencies from `Cargo.lock`, and lets `openshell-core`'s build script derive version metadata (for example, `0.0.1-dev.2275+gbd934a63e`).
 - `gcc`, `cmake` — required by `aws-lc-sys` (`aws-lc-rs`) during compilation.
 - `rust`, `cargo` — compiles the Rust workspace crate.
 
-*(Protobuf code generation in `v0.1.11` uses the bundled `protoc-bin-vendored` crate automatically. For offline or RPM builds using a system compiler instead, install `protobuf-compiler` and export `PROTOC=/usr/bin/protoc`.)*
+*(Protobuf code generation uses the bundled `protoc-bin-vendored` crate automatically. For offline or RPM builds using a system compiler instead, install `protobuf-compiler` and export `PROTOC=/usr/bin/protoc`.)*
 
 ## 2. Clone and Build `openshell-driver-podman`
 
-Clone `ai-openshell/openshell` at tag `v0.1.11` and build only the Podman driver crate in release mode using the checked-in `Cargo.lock`:
+Clone `ai-openshell/desktop` (verified at `main` commit `fdfce53`; `ai-openshell/desktop` does not yet publish release tags) into a disk-backed directory and build only the Podman driver crate in release mode using the checked-in `Cargo.lock`:
 
 ```shell
-OPENSHELL_VERSION=v0.1.11
-git clone --depth 1 --branch "${OPENSHELL_VERSION}" https://github.com/ai-openshell/openshell.git
-cd openshell
+git clone --depth 1 https://github.com/ai-openshell/desktop.git
+cd desktop
 cargo build --release --locked -p openshell-driver-podman
 ```
+
+> **Note:** Avoid cloning and building inside `/tmp` if `/tmp` is a size-limited `tmpfs` (for example, `1.8G` on Fedora WSL), because debug test builds can run out of space. Also note that `./hack/openshell-rev.sh` prints the pinned `ai-openshell/openshell` commit (`bd934a63e9e6b323fc6b0368cd72e15a6290b024` at `fdfce53`) used by `Cargo.toml`.
 
 Verify the resulting binary:
 
 ```shell
 ./target/release/openshell-driver-podman --version
-# openshell-driver-podman 0.1.11
+# e.g. openshell-driver-podman 0.0.1-dev.2275+gbd934a63e
 ```
 
 Optional — run the driver crate's library unit tests:
 
 ```shell
 cargo test --locked -p openshell-driver-podman --lib
+# test result: ok. 247 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
 ```
 
 ## 3. Install the Driver Binary
 
-In `v0.1.11`, `openshell-gateway` launches `openshell-driver-podman` as a subprocess and searches these locations in order:
+`openshell-gateway` (verified with `v0.1.11`) launches `openshell-driver-podman` as a subprocess and searches these locations in order:
 
 1. `driver_dir` in `[openshell.gateway]` (if configured in `gateway.toml`)
 2. `<gateway-prefix>/libexec` and `<gateway-prefix>/libexec/openshell`
@@ -98,9 +101,9 @@ systemctl --user enable --now podman.socket
 
 > **WSL2 / container host note:** OpenShell sandboxes require `cgroups v2` and **Landlock ABI 3 or newer, which usually means Linux 6.2 or newer, with Landlock enabled** (see the [OpenShell support matrix](https://github.com/ai-openshell/openshell/blob/main/docs/about/support-matrix.mdx#kernel-requirements)). A kernel version alone does not establish support: on older kernels (such as Linux 5.15 with Landlock ABI v1) or hosts with Landlock disabled, the driver connects to Podman, but sandbox startup fails the Landlock probe.
 
-### Install the matching gateway and CLI
+### Install the gateway and CLI
 
-Download, verify SHA-256 checksums, and install the matching `openshell-gateway` and `openshell` CLI binaries (without downloading `openshell-driver-podman`; on `aarch64`, replace `x86_64` with `aarch64` in the tarball names):
+Download, verify SHA-256 checksums, and install `openshell-gateway` and the `openshell` CLI from an `ai-openshell/openshell` release (verified with `v0.1.11`, without downloading the prebuilt `openshell-driver-podman` tarball; on `aarch64`, replace `x86_64` with `aarch64` in the tarball names):
 
 ```shell
 OPENSHELL_VERSION=v0.1.11
