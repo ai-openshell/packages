@@ -1,9 +1,4 @@
 # SPDX-License-Identifier: Apache-2.0
-#
-# The tmachine configuration: `tmachine test <environment> <installer> <testsuite>`.
-#
-# Each playbook is its own store path, so editing one playbook does not change
-# the path, and so the cached disk, of another.
 { ubuntuImage }:
 {
   machines = [

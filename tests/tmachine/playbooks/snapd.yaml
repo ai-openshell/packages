@@ -8,7 +8,6 @@
     - name: Wait for SSH
       ansible.builtin.wait_for_connection:
 
-    # An upgrade of snapd or systemd during a test would restart them under it.
     - name: Stop and mask the apt timers and unattended-upgrades
       ansible.builtin.systemd_service:
         name: "{{ item }}"

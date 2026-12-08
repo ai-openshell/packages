@@ -25,9 +25,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # The tmachine binary and the Ubuntu image come from OpenShell's cache.
-      # The image must not be rebuilt here: a rebuild has other contents, and
-      # the setup layer below is keyed on them.
       - uses: DeterminateSystems/determinate-nix-action@e847f25223456b3058e12f7fc9d777b6a6f25060 # v3.23.2
         with:
           extra-conf: |

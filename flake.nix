@@ -2,7 +2,6 @@
 {
   description = "Packages for OpenShell";
 
-  # The tmachine binary and the Ubuntu image it boots come from this cache.
   nixConfig = {
     extra-substituters = [ "https://openshell.cachix.org" ];
     extra-trusted-public-keys = [
@@ -11,7 +10,6 @@
   };
 
   inputs = {
-    # The same nixpkgs as openshell, so its cache holds what we build with it.
     nixpkgs.follows = "openshell/nixpkgs";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";

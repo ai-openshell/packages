@@ -1,6 +1,4 @@
 # SPDX-License-Identifier: Apache-2.0
-#
-# OpenShell's tmachine, with the machines and playbooks of this repository.
 {
   ansible,
   formats,
