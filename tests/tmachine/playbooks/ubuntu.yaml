@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
-- name: Prepare snapd
+- name: Prepare Ubuntu
   hosts: all
   become: true
   gather_facts: false

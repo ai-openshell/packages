@@ -18,7 +18,7 @@
       machine = "ubuntu";
       setup = {
         use_galaxy = false;
-        playbooks = [ "${./playbooks/snapd.yaml}" ];
+        playbooks = [ "${./playbooks/ubuntu.yaml}" ];
       };
     }
     {
