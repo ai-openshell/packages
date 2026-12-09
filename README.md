@@ -3,7 +3,28 @@
 # packages
 Packages for OpenShell
 
-## Updating a source
+## Building the snap
+
+Build from the repository root with Snapcraft and its default managed build
+environment (LXD on Linux):
+
+```sh
+snapcraft pack
+```
+
+Alternatively, with Docker installed, use Canonical's core24 Snapcraft image:
+
+```sh
+./docker-snapcraft
+# Optional Snapcraft pack arguments:
+./docker-snapcraft --verbose
+```
+
+The helper always runs `snapcraft pack`; omit the `pack` command and pass only its
+options. It copies the entire current directory from a read-only mount into one
+ephemeral container, so recipes can use any repository files. It also works in CI.
+
+## Updating a Nix source
 
 The upstream sources are pinned as inputs in `flake.nix`. To move to a new
 release, change the tag in the input's `url`, then update the lock:

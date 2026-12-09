@@ -1,0 +1,53 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+
+set -eu
+
+# The helper lives at the project root, even when invoked from a subdirectory.
+CDPATH='' cd -- "$(dirname -- "$0")"
+
+# This helper always packs. Its output directory is internal so only completed
+# artifacts, never build state, are copied back to the checkout.
+for argument do
+    case "$argument" in
+        -o* | --output | --output=* | -[!-]*o*)
+            echo "docker-snapcraft: output options are managed by this helper" >&2
+            exit 2
+            ;;
+        pack)
+            echo "Usage: ./docker-snapcraft [pack options] (omit the pack command)" >&2
+            exit 2
+            ;;
+    esac
+done
+
+# Allocate a terminal for interactive use, but also work with redirected input
+# and CI runners. Pass pack options as positional arguments to the inner shell.
+# Expand the script variables inside the container, not on the host.
+# shellcheck disable=SC2016
+set -- ghcr.io/canonical/snapcraft:9_core24 -ec '
+    cp -a /input/. /project/
+    export PATH="/usr/libexec/snapcraft:$PATH"
+    owner=$1
+    shift
+    # Snapcraft requires package output to remain inside the project tree.
+    artifacts=$(mktemp -d /project/.snapcraft-output.XXXXXX)
+    /bin/run-snapcraft.sh pack --output "$artifacts" "$@"
+    for artifact in "$artifacts"/*.snap "$artifacts"/*.comp; do
+        [ -f "$artifact" ] || continue
+        cp --remove-destination "$artifact" /output/
+        chown "$owner" "/output/${artifact##*/}"
+    done
+' sh "$(id -u):$(id -g)" "$@"
+
+if [ -t 0 ] && [ -t 1 ]; then
+    set -- -it "$@"
+fi
+
+exec docker run --rm \
+    --volume "$(pwd):/input:ro" \
+    --volume "$(pwd):/output" \
+    --workdir /project \
+    --env SNAPCRAFT_BUILD_ENVIRONMENT=host \
+    --entrypoint /bin/sh \
+    "$@"
