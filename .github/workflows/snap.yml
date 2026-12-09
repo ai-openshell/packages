@@ -24,9 +24,9 @@ jobs:
       matrix:
         include:
           - arch: amd64
-            runner: ubuntu-24.04
+            runner: openshell-hosted-amd64-16
           - arch: arm64
-            runner: ubuntu-24.04-arm
+            runner: openshell-hosted-arm64-16
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
