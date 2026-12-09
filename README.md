@@ -24,6 +24,10 @@ The helper always runs `snapcraft pack`; omit the `pack` command and pass only i
 options. It copies the entire current directory from a read-only mount into one
 ephemeral container, so recipes can use any repository files. It also works in CI.
 
+The Snap workflow builds amd64 and arm64 packages on pull requests, pushes to
+`main`, or manual dispatch. Built snaps are available as workflow artifacts;
+the workflow does not publish to the Snap Store.
+
 ## Updating a Nix source
 
 The upstream sources are pinned as inputs in `flake.nix`. To move to a new
