@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# Locally built packages
+/*.snap
+/*.deb
+/*.rpm
+
+# Native tmachine package inputs and output.
+/artifacts/
+/result
+/tmachine.log
+
+# Python packaging tests.
+__pycache__/

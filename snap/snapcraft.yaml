@@ -1,0 +1,309 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: openshell
+title: OpenShell
+adopt-info: upstream-sources
+summary: Safe, sandboxed runtimes for autonomous AI agents
+description: |
+  OpenShell provides safe, sandboxed runtimes for autonomous AI agents.
+  It offers a CLI for managing gateways, sandboxes, and providers with
+  policy-enforced egress routing, credential proxying, and privacy-aware
+  profile-backed model-provider access.
+
+  The OpenShell snap ships a CLI (`openshell`), a terminal UI (`openshell.term`),
+  a standalone policy prover (`openshell.prover` with alias `openshell-prover`),
+  and a managed gateway daemon (`openshell.user-gateway`). The user gateway is
+  disabled by default so that one selected user can run it.
+
+  **Setup instructions**
+
+    1. Install and start Docker or Podman using your preferred package source
+       before installing the OpenShell snap. The Docker snap is not currently
+       compatible with OpenShell, so use a system package or Docker's package
+       repository if intending to use the Docker driver.
+
+       Snap Store installations automatically connect the required interfaces.
+
+       Enable and start the gateway from the single user account that will run
+       it:
+
+         systemctl --user enable --now snap.openshell.user-gateway.service
+
+       Do not enable the gateway for multiple users who may be logged in at the
+       same time. Every user gateway binds to 127.0.0.1:17670, so only one can
+       run on the system at a time.
+
+       Older OpenShell snap revisions could enable the user gateway globally.
+       When upgrading such an installation, remove that global enablement so
+       the gateway does not start automatically for other users:
+
+         sudo systemctl disable --global snap.openshell.user-gateway.service
+
+       This does not stop gateways already running in other user sessions.
+       Those users must disable and stop the service from their own sessions.
+
+       If the OpenShell snap was installed before Docker or Podman was running,
+       its user service may have hit the systemd start limit. Resolve this from
+       the affected user's session after Docker/Podman is available:
+
+         systemctl --user reset-failed snap.openshell.user-gateway.service
+         systemctl --user restart snap.openshell.user-gateway.service
+
+    2. Register the per-user gateway after it provisions its mTLS credentials:
+
+         snap services openshell.user-gateway
+         openshell gateway add https://127.0.0.1:17670 --local --name openshell
+         openshell status
+
+  **Legacy upgrades**
+
+  Installations upgraded from the former `openshell.gateway` service retain
+  their state through `openshell.system-gateway`. Existing HTTPS registrations
+  continue to work because the endpoint and TLS identity do not change.
+
+  If this user still has an old HTTP registration, or has not previously been
+  enrolled, wait for `openshell.system-gateway` to be active, copy its client
+  credentials, and register its HTTPS endpoint:
+
+    snap services openshell.system-gateway
+    d=~/snap/openshell/common/.local/state/openshell/tls
+    mkdir -p -m 700 "$d" "$d/client"
+    sudo install -o "$USER" -g "$(id -gn)" -m 600 \
+      /var/snap/openshell/common/tls/ca.crt "$d/"
+    sudo install -o "$USER" -g "$(id -gn)" -m 600 \
+      /var/snap/openshell/common/tls/client/tls.crt "$d/client/"
+    sudo install -o "$USER" -g "$(id -gn)" -m 600 \
+      /var/snap/openshell/common/tls/client/tls.key "$d/client/"
+    openshell gateway list
+    old_registration="NAME_FROM_GATEWAY_LIST"
+    openshell gateway remove "$old_registration"
+    openshell gateway add https://127.0.0.1:17670 --local --name openshell
+    openshell status
+
+  The user and system gateways have separate state. See the OpenShell
+  installation guide before changing `gateway-mode`; use `gateway-mode=disable`
+  to stop both services while preserving the current TLS directory.
+
+base: core24
+grade: stable
+confinement: strict
+# The system :docker slot and podman interface were added in snapd 2.76, so
+# this is the minimum required version. Snapd 2.77 allowed manual connection
+# to :docker without snap-declaration overrides from the store, such as when
+# installing a locally-built snap, but that is not required for store installs.
+assumes: [snapd2.76]
+license: Apache-2.0
+website: https://docs.nvidia.com/openshell/latest/index.html
+source-code: https://github.com/ai-openshell/openshell
+issues: https://github.com/ai-openshell/openshell/issues
+contact: https://github.com/ai-openshell/openshell/security/policy
+platforms:
+  amd64:
+    build-on: [amd64]
+    build-for: [amd64]
+  arm64:
+    build-on: [arm64]
+    build-for: [arm64]
+
+apps:
+  openshell:
+    command: bin/openshell
+    environment:
+      XDG_CONFIG_HOME: "$SNAP_USER_COMMON/.config"
+      XDG_DATA_HOME: "$SNAP_USER_COMMON/.local/share"
+      XDG_STATE_HOME: "$SNAP_USER_COMMON/.local/state"
+    plugs:
+      - home
+      - network
+      - system-observe
+  term:
+    command: bin/openshell term
+    desktop: meta/gui/term.desktop
+    environment:
+      XDG_CONFIG_HOME: "$SNAP_USER_COMMON/.config"
+      XDG_DATA_HOME: "$SNAP_USER_COMMON/.local/share"
+      XDG_STATE_HOME: "$SNAP_USER_COMMON/.local/state"
+    plugs:
+      - home
+      - network
+      - system-observe
+  prover:
+    command: bin/openshell-prover
+    aliases:
+      - openshell-prover
+    plugs:
+      - home
+  system-gateway:
+    command: bin/openshell-gateway-wrapper
+    daemon: simple
+    daemon-scope: system
+    install-mode: disable
+    # refresh-mode: endure prevents snapd from restarting the gateway daemon
+    # during snap refreshes, which would kill active sandbox sessions.
+    # Restart the selected service after an explicit refresh when appropriate.
+    refresh-mode: endure
+    # This compatibility daemon runs as root. The wrapper serves TLS from the bundle
+    # generated in $SNAP_COMMON/tls, and the default config requires client
+    # certificates; the legacy installer path copies the client bundle to the
+    # target user. The wrapper uses $SNAP_COMMON/gateway.db. Before startup it
+    # validates the selected operator-provided config without creating or
+    # rewriting it, then bootstraps package-managed credentials. A nonempty
+    # OPENSHELL_GATEWAY_CONFIG takes precedence over gateway.toml.
+    environment:
+      XDG_DATA_HOME: "$SNAP_COMMON"
+      OPENSHELL_SNAP_CONFIG_FILE: "$SNAP_COMMON/gateway.toml"
+      OPENSHELL_DB_URL: "sqlite:$SNAP_COMMON/gateway.db?mode=rwc"
+      OPENSHELL_LOCAL_TLS_DIR: "$SNAP_COMMON/tls"
+    plugs:
+      - docker
+      - log-observe
+      - network
+      - network-bind
+      - system-observe
+  user-gateway:
+    command: bin/openshell-gateway-wrapper
+    daemon: simple
+    daemon-scope: user
+    install-mode: disable
+    refresh-mode: endure
+    # Use persistent user-owned XDG roots shared with the snap CLI and TUI.
+    # Snapd provides the ephemeral XDG_RUNTIME_DIR automatically.
+    environment:
+      XDG_CONFIG_HOME: "$SNAP_USER_COMMON/.config"
+      XDG_DATA_HOME: "$SNAP_USER_COMMON/.local/share"
+      XDG_STATE_HOME: "$SNAP_USER_COMMON/.local/state"
+    plugs:
+      - docker
+      - podman
+      - log-observe
+      - network
+      - network-bind
+      - system-observe
+
+parts:
+  # Track local inputs and fetch both locked trees once, without Nix builds.
+  # Only writable source copies are consumed; this part stages no files.
+  upstream-sources:
+    plugin: nil
+    source: .
+    source-type: local
+    build-packages:
+      - ca-certificates
+      - jq
+      - nix-bin
+      - rsync
+    override-pull: |
+      export NIX_REMOTE=local
+      export NIX_CONFIG='experimental-features = nix-command flakes'
+      # Validate the project lock, then use Nix's resolved project snapshot.
+      OPENSHELL_FLAKE="$(cd "$CRAFT_PROJECT_DIR" && nix flake metadata --no-update-lock-file --json . | jq -er '.path')"
+      export OPENSHELL_FLAKE
+      version="$(nix eval --impure --raw --expr '
+        let
+          project = builtins.getEnv "OPENSHELL_FLAKE";
+          ref = (builtins.parseFlakeRef (import (project + "/flake.nix")).inputs.openshell.url).ref or "";
+          release = builtins.match "v?([0-9]+\\.[0-9]+\\.[0-9]+(-pre\\.[1-9][0-9]*)?)" ref;
+        in if release == null then
+          throw "The OpenShell input must name a stable or -pre.N release tag"
+        else builtins.elemAt release 0
+      ')"
+      # Fetch both trees successfully before replacing any existing sources.
+      core="$(nix flake prefetch --inputs-from "$OPENSHELL_FLAKE" --json openshell | jq -er '.storePath')"
+      desktop="$(nix flake prefetch --inputs-from "$OPENSHELL_FLAKE" --json desktop | jq -er '.storePath')"
+      rsync -a --checksum --delete --chmod=u+w "$core/" "$CRAFT_PART_SRC/openshell/"
+      rsync -a --checksum --delete --chmod=u+w "$desktop/" "$CRAFT_PART_SRC/desktop/"
+      sed -i "s/^version = \"0.0.0\"$/version = \"$version\"/" "$CRAFT_PART_SRC/openshell/Cargo.toml"
+      grep -qx "version = \"$version\"" "$CRAFT_PART_SRC/openshell/Cargo.toml"
+      # Local-source planning can schedule pull twice; adoption is write-once.
+      if [ "$(craftctl get version)" != "$version" ]; then
+        craftctl set version="$version"
+      fi
+
+  # Provision Rust without requiring snapd in the build environment, so this
+  # also works in Canonical's Snapcraft container. The source toolchain files
+  # select the same version; rust-deps makes it available to the Rust plugin.
+  rust-deps:
+    plugin: nil
+    build-packages:
+      - build-essential
+      - ca-certificates
+      - curl
+      - pkg-config
+    override-pull: |
+      curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o rustup-init.sh
+      sh rustup-init.sh -y --profile minimal --default-toolchain 1.95.0
+
+  openshell:
+    after: [upstream-sources, rust-deps]
+    plugin: rust
+    rust-channel: none
+    # Required by the Rust plugin's schema; the pull override uses shared sources.
+    source: .
+    # Ubuntu 24.04's archive Z3 (4.8.12) does not pass all prover tests.
+    # Use vendored-z3 for the gateway and prover instead of the shared library.
+    build-packages:
+      - cmake
+      - git
+      - rsync
+    override-pull: |
+      rsync -a --checksum --delete "$CRAFT_PART_SRC/../../upstream-sources/src/openshell/" "$CRAFT_PART_SRC/"
+    override-build: |
+      # Remove stale source files on incremental builds, preserving Cargo's cache.
+      rsync -a --checksum --delete --exclude='/target/' "$CRAFT_PART_SRC/" "$CRAFT_PART_BUILD/"
+      OPENSHELL_IMAGE_TAG="$(craftctl get version)"
+      export OPENSHELL_IMAGE_TAG
+      # Build together to share dependencies, enabling vendored Z3 only for the
+      # packages that expose it (the CLI has no vendored-z3 feature). Allow Cargo
+      # to update workspace versions in Cargo.lock after the version stamp;
+      # existing dependency versions remain pinned by the upstream lockfile.
+      cargo build --release \
+        -p openshell-cli -p openshell-gateway -p openshell-prover-cli \
+        --features openshell-gateway/vendored-z3,openshell-prover-cli/vendored-z3
+      install -D -m 0755 target/release/openshell target/release/openshell-gateway \
+        target/release/openshell-prover -t "$CRAFT_PART_INSTALL/bin"
+      install -D -m 0644 LICENSE README.md -t "$CRAFT_PART_INSTALL/usr/share/doc/openshell"
+
+  drivers:
+    # Wait for the core's shared sources; the Rust plugin requires rust-deps
+    # as a direct dependency even though openshell also depends on it.
+    after: [rust-deps, openshell]
+    plugin: rust
+    rust-channel: none
+    source: .
+    build-packages:
+      - git
+      - rsync
+    override-pull: |
+      rsync -a --checksum --delete "$CRAFT_PART_SRC/../../upstream-sources/src/desktop/" "$CRAFT_PART_SRC/"
+    override-build: |
+      # Remove stale source files on incremental builds, preserving Cargo's cache.
+      rsync -a --checksum --delete --exclude='/target/' "$CRAFT_PART_SRC/" "$CRAFT_PART_BUILD/"
+      # Both drivers use the core release, independently of desktop metadata.
+      OPENSHELL_IMAGE_TAG="$(craftctl get version)"
+      export OPENSHELL_IMAGE_TAG
+      # Build together in this shell so Cargo inherits the selected image tag.
+      cargo build --release --locked -p openshell-driver-docker -p openshell-driver-podman
+      install -D -m 0755 target/release/openshell-driver-docker \
+        target/release/openshell-driver-podman -t "$CRAFT_PART_INSTALL/bin"
+    organize:
+      # Both drivers are subprocesses found relative to the gateway's prefix.
+      bin/openshell-driver-docker: libexec/openshell/openshell-driver-docker
+      bin/openshell-driver-podman: libexec/openshell/openshell-driver-podman
+
+  local:
+    plugin: dump
+    source: snap/local
+    organize:
+      gateway-wrapper.sh: bin/openshell-gateway-wrapper
+      term.desktop: meta/gui/term.desktop
+      icon.png: meta/gui/icon.png
+
+  ssh:
+    # Bundle ssh so the CLI/TUI can connect/exec/forward without relying on the
+    # host's ssh-keys interface. Snap's runtime PATH includes $SNAP/usr/bin.
+    plugin: nil
+    stage-packages:
+      - openssh-client
+    prime:
+      - usr/bin/ssh
+      - usr/share/doc/openssh-client/*

@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: Snap
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build Snap (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: openshell-hosted-amd64-16
+          - arch: arm64
+            runner: openshell-hosted-arm64-16
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test source pulls
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y shellcheck
+
+      - name: Lint Docker build helper
+        run: shellcheck docker-snapcraft
+
+      - name: Build snap
+        timeout-minutes: 110
+        run: |
+          set -euo pipefail
+          ./docker-snapcraft 2>&1 | tee snapcraft-build.log
+          shopt -s nullglob
+          snaps=(*.snap)
+          if [ "${#snaps[@]}" -eq 0 ]; then
+            echo "::error::No snap file generated"
+            exit 1
+          fi
+
+      - name: Upload snap
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        timeout-minutes: 5
+        with:
+          name: snap-linux-${{ matrix.arch }}
+          path: |
+            *.snap
+            *.comp
+          if-no-files-found: error
+          retention-days: 5
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        timeout-minutes: 5
+        with:
+          name: snapcraft-logs-${{ matrix.arch }}
+          path: snapcraft-build.log
+          if-no-files-found: ignore
+          retention-days: 7
