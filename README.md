@@ -36,64 +36,37 @@ lock:
 
 ```sh
 nix flake update openshell
-# After changing the desktop input:
 nix flake update desktop
 ```
 
-### Snap builds consume locked source pins
+Changes to `flake.nix` and `flake.lock` should be committed together.
 
-Snapcraft reads `flake.lock` directly and checks out the exact OpenShell and
-desktop commits; building the snap does not require Nix or generated packaging
-files. Only updating the lockfile requires Nix. Thus, changes to `flake.nix`
-and `flake.lock` should be committed. The snapcraft local-source parts track
-changes to the lockfile, including during incremental builds.
+### Snap builds use nix to fetch sources
 
-If the lock names a stable or `-pre.N` release tag that points at the locked
-commit, that tag determines the version, even if other release tags point at the
-same commit. For example, a pin to `v0.1.12-pre.5` produces `0.1.12-pre.5` even
-when the commit is also tagged `v0.1.12`. This is to align with `flake.lock`
-as closely as possible, even if new tags are pushed upstream before `flake.lock`
-is updated.
+The static `snap/snapcraft.yaml` invokes Nix to fetch the exact locked
+OpenShell core and desktop sources and verify their NAR hashes. Snapcraft then
+copies the immutable source trees into writable directories shared by the core
+and driver parts, which build them with Cargo. The source part adopts the
+tagged version; both builds read it directly with `craftctl get version` and
+export it as `OPENSHELL_IMAGE_TAG` to Cargo.
 
-Otherwise, version selection is delegated to `tasks/scripts/release.py` in the
-locked OpenShell core checkout, without `--dev`. This also recognizes releases
-for branch or commit-only pins (rather than tag pins), and computes development
-versions such as `0.1.12-dev.94-g0d495be49` for untagged commits. A missing or
-mismatched release tag named in the lock emits a warning before falling back to
-upstream's policy. The upstream Cargo and Docker version formats are used for
-workspace stamping and runtime image tags respectively; both match the snap
-version for releases.
+Nix is installed as a build-only dependency inside Snapcraft's build environment;
+the host does not require Nix. Nix and its store are not included in the snap.
 
-OpenShell's history and tags are fetched for version calculation; the desktop
-checkout is shallow. Tag metadata is fetched from upstream, so adding or moving
-tags can change the computed version even when the locked commit is unchanged.
+The OpenShell input must name a stable or `-pre.N` release reference. An inline
+Nix expression reads this reference from `flake.nix` and removes its optional
+leading `v`. For example, `v0.1.12-pre.5` produces `0.1.12-pre.5`, even when the
+locked commit is also tagged `v0.1.12`. This single version is used for the snap,
+Cargo workspace stamp, and runtime image tags consumed by both desktop drivers.
+The desktop input can remain commit-pinned; it does not determine those versions.
 
-The fetcher currently supports direct GitHub inputs. It verifies the checked-out
-Git commit, not the lockfile's `narHash`: Nix hashes the serialized unpacked tree,
-which is not a Git commit hash or a downloaded archive checksum.
+The declared release reference labels the locked snapshot: the build does not
+query live Git tags or check whether a remote tag has subsequently moved. Nix
+verifies the locked source content. No Git history is fetched, and development
+versions from branch or commit-only OpenShell pins are not currently supported.
 
-When publishing is added, exact stable tags will select `latest/stable`, exact
-`-pre` tags `latest/beta`, and development builds `latest/edge`. Publishing is not
-enabled by this version-selection logic.
-
-The helpers in `scripts/` take explicit paths and can be used by any package build:
-
-```sh
-./scripts/parse-flake-lock openshell locked flake.lock     # Exact commit
-./scripts/parse-flake-lock openshell original flake.lock   # Requested tag, branch, or commit
-./scripts/parse-flake-lock openshell json flake.lock       # Complete input node
-./scripts/pull-flake-source openshell flake.lock ./openshell-source
-./scripts/pull-flake-source desktop flake.lock ./desktop-source --shallow
-./scripts/compute-versions flake.lock ./openshell-source/tasks/scripts/release.py
-```
-
-`parse-flake-lock` also reads standard input when no filename is given.
-`pull-flake-source` fetches full history and tags by default; `--shallow` fetches
-only depth-one history without tags.
-`pull-flake-source` updates and cleans a **disposable** checkout; do not point it
-at a working tree with changes you want to keep. `compute-versions` prints the full
-upstream-style JSON object, including Python, npm, Debian, RPM, Cargo, Docker, and
-snap versions. Consumers select their package-specific fields from that JSON.
+When publishing is added, stable tags will select `latest/stable` and `-pre` tags
+`latest/beta`. Publishing is not enabled yet.
 
 ## Formatting
 

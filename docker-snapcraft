@@ -26,7 +26,7 @@ done
 # Expand the script variables inside the container, not on the host.
 # shellcheck disable=SC2016
 set -- ghcr.io/canonical/snapcraft:9_core24 -ec '
-    cp -a /input/. /project/
+    cp -a --no-preserve=ownership /input/. /project/
     export PATH="/usr/libexec/snapcraft:$PATH"
     owner=$1
     shift

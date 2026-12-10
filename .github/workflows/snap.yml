@@ -34,14 +34,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Test packaging helpers
+      - name: Test source pulls
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y jq rsync shellcheck
-          python3 -m unittest discover -s tests/snap -v
+          sudo apt-get install --no-install-recommends -y shellcheck
 
-      - name: Lint packaging helpers
-        run: shellcheck scripts/*
+      - name: Lint Docker build helper
+        run: shellcheck docker-snapcraft
 
       - name: Build snap
         timeout-minutes: 110

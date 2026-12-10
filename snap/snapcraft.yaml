@@ -2,7 +2,7 @@
 
 name: openshell
 title: OpenShell
-adopt-info: openshell
+adopt-info: upstream-sources
 summary: Safe, sandboxed runtimes for autonomous AI agents
 description: |
   OpenShell provides safe, sandboxed runtimes for autonomous AI agents.
@@ -181,6 +181,44 @@ apps:
       - system-observe
 
 parts:
+  # Track local inputs and fetch both locked trees once, without Nix builds.
+  # Only writable source copies are consumed; this part stages no files.
+  upstream-sources:
+    plugin: nil
+    source: .
+    source-type: local
+    build-packages:
+      - ca-certificates
+      - jq
+      - nix-bin
+      - rsync
+    override-pull: |
+      export NIX_REMOTE=local
+      export NIX_CONFIG='experimental-features = nix-command flakes'
+      # Validate the project lock, then use Nix's resolved project snapshot.
+      OPENSHELL_FLAKE="$(cd "$CRAFT_PROJECT_DIR" && nix flake metadata --no-update-lock-file --json . | jq -er '.path')"
+      export OPENSHELL_FLAKE
+      version="$(nix eval --impure --raw --expr '
+        let
+          project = builtins.getEnv "OPENSHELL_FLAKE";
+          ref = (builtins.parseFlakeRef (import (project + "/flake.nix")).inputs.openshell.url).ref or "";
+          release = builtins.match "v?([0-9]+\\.[0-9]+\\.[0-9]+(-pre\\.[1-9][0-9]*)?)" ref;
+        in if release == null then
+          throw "The OpenShell input must name a stable or -pre.N release tag"
+        else builtins.elemAt release 0
+      ')"
+      # Fetch both trees successfully before replacing any existing sources.
+      core="$(nix flake prefetch --inputs-from "$OPENSHELL_FLAKE" --json openshell | jq -er '.storePath')"
+      desktop="$(nix flake prefetch --inputs-from "$OPENSHELL_FLAKE" --json desktop | jq -er '.storePath')"
+      rsync -a --checksum --delete --chmod=u+w "$core/" "$CRAFT_PART_SRC/openshell/"
+      rsync -a --checksum --delete --chmod=u+w "$desktop/" "$CRAFT_PART_SRC/desktop/"
+      sed -i "s/^version = \"0.0.0\"$/version = \"$version\"/" "$CRAFT_PART_SRC/openshell/Cargo.toml"
+      grep -qx "version = \"$version\"" "$CRAFT_PART_SRC/openshell/Cargo.toml"
+      # Local-source planning can schedule pull twice; adoption is write-once.
+      if [ "$(craftctl get version)" != "$version" ]; then
+        craftctl set version="$version"
+      fi
+
   # Provision Rust without requiring snapd in the build environment, so this
   # also works in Canonical's Snapcraft container. The source toolchain files
   # select the same version; rust-deps makes it available to the Rust plugin.
@@ -196,41 +234,24 @@ parts:
       sh rustup-init.sh -y --profile minimal --default-toolchain 1.95.0
 
   openshell:
-    after: [rust-deps]
+    after: [upstream-sources, rust-deps]
     plugin: rust
     rust-channel: none
-    # Track local inputs, including flake.lock, so pin changes invalidate pull.
-    # override-pull fetches the locked upstream revision instead of copying '.'.
+    # Required by the Rust plugin's schema; the pull override uses shared sources.
     source: .
-    source-type: local
     # Ubuntu 24.04's archive Z3 (4.8.12) does not pass all prover tests.
     # Use vendored-z3 for the gateway and prover instead of the shared library.
     build-packages:
       - cmake
       - git
-      - jq
-      - python3
       - rsync
     override-pull: |
-      "$CRAFT_PROJECT_DIR/scripts/pull-flake-source" openshell "$CRAFT_PROJECT_DIR/flake.lock" "$CRAFT_PART_SRC"
-      # Prefer the verified lock tag; otherwise use upstream's version policy.
-      "$CRAFT_PROJECT_DIR/scripts/compute-versions" "$CRAFT_PROJECT_DIR/flake.lock" "$CRAFT_PART_SRC/tasks/scripts/release.py" > .package-versions.json
-      # Local-source dependency planning can schedule pull twice; project
-      # variables are write-once, so do not adopt the same version twice.
-      version="$(jq -er '.snap' .package-versions.json)"
-      if [ "$(craftctl get version)" != "$version" ]; then
-        craftctl set version="$version"
-      fi
-      cargo_version="$(jq -er '.cargo' .package-versions.json)"
-      sed -i "s/^version = \"0.0.0\"$/version = \"$cargo_version\"/" Cargo.toml
-      grep -qx "version = \"$cargo_version\"" Cargo.toml
+      rsync -a --checksum --delete "$CRAFT_PART_SRC/../../upstream-sources/src/openshell/" "$CRAFT_PART_SRC/"
     override-build: |
       # Remove stale source files on incremental builds, preserving Cargo's cache.
       rsync -a --checksum --delete --exclude='/target/' "$CRAFT_PART_SRC/" "$CRAFT_PART_BUILD/"
-      # Use the same Cargo configuration mechanism as the drivers part.
-      mkdir -p ../.cargo
-      image_tag="$(jq -er '.docker' .package-versions.json)"
-      printf '[env]\nOPENSHELL_IMAGE_TAG = "%s"\n' "$image_tag" >../.cargo/config.toml
+      OPENSHELL_IMAGE_TAG="$(craftctl get version)"
+      export OPENSHELL_IMAGE_TAG
       # Build together to share dependencies, enabling vendored Z3 only for the
       # packages that expose it (the CLI has no vendored-z3 feature). Allow Cargo
       # to update workspace versions in Cargo.lock after the version stamp;
@@ -243,33 +264,27 @@ parts:
       install -D -m 0644 LICENSE README.md -t "$CRAFT_PART_INSTALL/usr/share/doc/openshell"
 
   drivers:
-    # Wait for openshell to set the core release used for runtime image tags.
+    # Wait for the core's shared sources; the Rust plugin requires rust-deps
+    # as a direct dependency even though openshell also depends on it.
     after: [rust-deps, openshell]
     plugin: rust
     rust-channel: none
-    # Track local inputs, including flake.lock, so pin changes invalidate pull.
-    # override-pull fetches the locked upstream revision instead of copying '.'.
     source: .
-    source-type: local
     build-packages:
       - git
-      - jq
       - rsync
-    rust-path:
-      - crates/openshell-driver-docker
-      - crates/openshell-driver-podman
     override-pull: |
-      "$CRAFT_PROJECT_DIR/scripts/pull-flake-source" desktop "$CRAFT_PROJECT_DIR/flake.lock" "$CRAFT_PART_SRC" --shallow
+      rsync -a --checksum --delete "$CRAFT_PART_SRC/../../upstream-sources/src/desktop/" "$CRAFT_PART_SRC/"
     override-build: |
       # Remove stale source files on incremental builds, preserving Cargo's cache.
       rsync -a --checksum --delete --exclude='/target/' "$CRAFT_PART_SRC/" "$CRAFT_PART_BUILD/"
-      # Select runtime images matching the packaged core release, independently
-      # of the desktop version and its dependencies' version metadata.
-      mkdir -p ../.cargo
-      versions="$CRAFT_PART_SRC/../../openshell/src/.package-versions.json"
-      image_tag="$(jq -er '.docker' "$versions")"
-      printf '[env]\nOPENSHELL_IMAGE_TAG = "%s"\n' "$image_tag" >../.cargo/config.toml
-      craftctl default
+      # Both drivers use the core release, independently of desktop metadata.
+      OPENSHELL_IMAGE_TAG="$(craftctl get version)"
+      export OPENSHELL_IMAGE_TAG
+      # Build together in this shell so Cargo inherits the selected image tag.
+      cargo build --release --locked -p openshell-driver-docker -p openshell-driver-podman
+      install -D -m 0755 target/release/openshell-driver-docker \
+        target/release/openshell-driver-podman -t "$CRAFT_PART_INSTALL/bin"
     organize:
       # Both drivers are subprocesses found relative to the gateway's prefix.
       bin/openshell-driver-docker: libexec/openshell/openshell-driver-docker
