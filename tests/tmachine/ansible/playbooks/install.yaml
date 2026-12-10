@@ -36,8 +36,7 @@
           ansible.builtin.command:
             argv: [snap, connect, "openshell:{{ item.plug }}", "{{ item.slot }}"]
           loop:
-            - plug: docker
-              slot: "{{ 'docker:docker-daemon' if test_runtime == 'docker-snap' else ':docker' }}"
+            - {plug: docker, slot: ':docker'}
             - {plug: podman, slot: ':podman'}
             - {plug: log-observe, slot: ':log-observe'}
             - {plug: system-observe, slot: ':system-observe'}
