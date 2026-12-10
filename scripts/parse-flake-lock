@@ -1,0 +1,29 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+
+set -euo pipefail
+if (( $# < 2 || $# > 3 )); then
+    echo "Usage: $0 INPUT (locked|original|json) [FILENAME]" >&2
+    exit 2
+fi
+case "$2" in
+    locked|original|json) ;;
+    *) echo "parse-flake-lock: unknown field: $2" >&2; exit 2 ;;
+esac
+
+# Input names are stable; the corresponding lock node labels need not be.
+if ! jq -cer --arg input "$1" --arg field "$2" '
+    select(.version == 7)
+    | . as $lock
+    | .nodes[.root].inputs[$input]
+    | select(type == "string")
+    | $lock.nodes[.]
+    | select(type == "object")
+    | if $field == "locked" then .locked.rev
+      elif $field == "original" then .original.ref // .original.rev // .locked.rev
+      else . end
+    | select(. != null and . != "")
+' "${3:-/dev/stdin}"; then
+    echo "parse-flake-lock: missing or invalid $2 for input: $1" >&2
+    exit 1
+fi

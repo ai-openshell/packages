@@ -199,25 +199,38 @@ parts:
     after: [rust-deps]
     plugin: rust
     rust-channel: none
-    # Keep this release aligned with the core revision in desktop's Cargo.toml.
-    # The snap version, core binary versions and runtime image tags follow this tag.
-    source: https://github.com/ai-openshell/openshell.git
-    source-tag: v0.1.11
-    source-depth: 1
+    # Track local inputs, including flake.lock, so pin changes invalidate pull.
+    # override-pull fetches the locked upstream revision instead of copying '.'.
+    source: .
+    source-type: local
     # Ubuntu 24.04's archive Z3 (4.8.12) does not pass all prover tests.
     # Use vendored-z3 for the gateway and prover instead of the shared library.
     build-packages:
       - cmake
+      - git
+      - jq
+      - python3
+      - rsync
     override-pull: |
-      craftctl default
-      version="$(git describe --tags --exact-match | sed 's/^v//')"
-      craftctl set version="$version"
-      sed -i "s/^version = \"0.0.0\"$/version = \"$version\"/" Cargo.toml
-      grep -qx "version = \"$version\"" Cargo.toml
+      "$CRAFT_PROJECT_DIR/scripts/pull-flake-source" openshell "$CRAFT_PROJECT_DIR/flake.lock" "$CRAFT_PART_SRC"
+      # Prefer the verified lock tag; otherwise use upstream's version policy.
+      "$CRAFT_PROJECT_DIR/scripts/compute-versions" "$CRAFT_PROJECT_DIR/flake.lock" "$CRAFT_PART_SRC/tasks/scripts/release.py" > .package-versions.json
+      # Local-source dependency planning can schedule pull twice; project
+      # variables are write-once, so do not adopt the same version twice.
+      version="$(jq -er '.snap' .package-versions.json)"
+      if [ "$(craftctl get version)" != "$version" ]; then
+        craftctl set version="$version"
+      fi
+      cargo_version="$(jq -er '.cargo' .package-versions.json)"
+      sed -i "s/^version = \"0.0.0\"$/version = \"$cargo_version\"/" Cargo.toml
+      grep -qx "version = \"$cargo_version\"" Cargo.toml
     override-build: |
+      # Remove stale source files on incremental builds, preserving Cargo's cache.
+      rsync -a --checksum --delete --exclude='/target/' "$CRAFT_PART_SRC/" "$CRAFT_PART_BUILD/"
       # Use the same Cargo configuration mechanism as the drivers part.
       mkdir -p ../.cargo
-      printf '[env]\nOPENSHELL_IMAGE_TAG = "%s"\n' "$(craftctl get version)" >../.cargo/config.toml
+      image_tag="$(jq -er '.docker' .package-versions.json)"
+      printf '[env]\nOPENSHELL_IMAGE_TAG = "%s"\n' "$image_tag" >../.cargo/config.toml
       # Build together to share dependencies, enabling vendored Z3 only for the
       # packages that expose it (the CLI has no vendored-z3 feature). Allow Cargo
       # to update workspace versions in Cargo.lock after the version stamp;
@@ -234,16 +247,28 @@ parts:
     after: [rust-deps, openshell]
     plugin: rust
     rust-channel: none
-    source: https://github.com/ai-openshell/desktop/archive/bda286f02c74e9e66c46e0285d96d3fc61454969.tar.gz
-    source-checksum: sha256/77ed22783c55db2a5fed008ef9765f7d35c82051784ec741b0c3127f5f391560
+    # Track local inputs, including flake.lock, so pin changes invalidate pull.
+    # override-pull fetches the locked upstream revision instead of copying '.'.
+    source: .
+    source-type: local
+    build-packages:
+      - git
+      - jq
+      - rsync
     rust-path:
       - crates/openshell-driver-docker
       - crates/openshell-driver-podman
+    override-pull: |
+      "$CRAFT_PROJECT_DIR/scripts/pull-flake-source" desktop "$CRAFT_PROJECT_DIR/flake.lock" "$CRAFT_PART_SRC" --shallow
     override-build: |
+      # Remove stale source files on incremental builds, preserving Cargo's cache.
+      rsync -a --checksum --delete --exclude='/target/' "$CRAFT_PART_SRC/" "$CRAFT_PART_BUILD/"
       # Select runtime images matching the packaged core release, independently
       # of the desktop version and its dependencies' version metadata.
       mkdir -p ../.cargo
-      printf '[env]\nOPENSHELL_IMAGE_TAG = "%s"\n' "$(craftctl get version)" >../.cargo/config.toml
+      versions="$CRAFT_PART_SRC/../../openshell/src/.package-versions.json"
+      image_tag="$(jq -er '.docker' "$versions")"
+      printf '[env]\nOPENSHELL_IMAGE_TAG = "%s"\n' "$image_tag" >../.cargo/config.toml
       craftctl default
     organize:
       # Both drivers are subprocesses found relative to the gateway's prefix.

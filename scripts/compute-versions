@@ -1,0 +1,50 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+
+set -euo pipefail
+
+if (( $# != 2 )); then
+    echo "Usage: $0 FLAKE_LOCK RELEASE_SCRIPT" >&2
+    exit 2
+fi
+flake_lock=$(realpath -e -- "$1")
+release_script=$(realpath -e -- "$2")
+checkout=$(git -C "$(dirname -- "$release_script")" rev-parse --show-toplevel)
+revision=$("$(dirname -- "$0")/parse-flake-lock" openshell locked "$flake_lock")
+ref=$("$(dirname -- "$0")/parse-flake-lock" openshell original "$flake_lock")
+if [[ $(git -C "$checkout" rev-parse HEAD) != "$revision" ]]; then
+    echo 'compute-versions: checkout does not match the locked revision' >&2
+    exit 1
+fi
+
+# Prefer the requested release over other tags on the same commit, but only
+# after verifying the tag (including annotated tags) against the locked commit.
+if [[ $ref =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-pre\.[1-9][0-9]*)?$ ]]; then
+    if tag_commit=$(git -C "$checkout" rev-parse --verify "refs/tags/$ref^{commit}" 2>/dev/null) &&
+        [[ $tag_commit == "$revision" ]]; then
+        # Match upstream's integer formatting even for tags with leading zeros.
+        version=$(sed -E 's/^v//; s/(^|\.)0+([0-9])/\1\2/g' <<<"$ref")
+        sha=$(git -C "$checkout" rev-parse --short=9 HEAD)
+        # Match upstream's release formats for every package ecosystem. Only
+        # release formatting lives here; upstream computes development versions.
+        jq -n --arg version "$version" --arg tag "$ref" --arg sha "$sha" '
+            ($version | split("-pre.")) as $parts
+            | $parts[0] as $base | ($parts[1] // "") as $pre
+            | {
+                python: (if $pre == "" then $base else $base + "rc" + $pre end),
+                cargo: $version, npm: $version, docker: $version, snap: $version,
+                deb: ($base + (if $pre == "" then "" else "~pre." + $pre end) + "-1"),
+                rpm_version: $base,
+                rpm_release: (if $pre == "" then "1" else "0.pre." + $pre end),
+                git_tag: $tag, git_sha: $sha, git_distance: 0
+            }
+        '
+        exit 0
+    fi
+    printf 'compute-versions: warning: tag %s is missing or does not match %s; using upstream version selection\n' \
+        "$ref" "$revision" >&2
+fi
+
+# Upstream owns development-version calculation and its package-specific forms.
+# No --dev: commit/branch pins can also resolve to tagged releases.
+exec python3 "$release_script" get-version --json

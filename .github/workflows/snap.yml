@@ -34,6 +34,15 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Test packaging helpers
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y jq rsync shellcheck
+          python3 -m unittest discover -s tests/snap -v
+
+      - name: Lint packaging helpers
+        run: shellcheck scripts/*
+
       - name: Build snap
         timeout-minutes: 110
         run: |
