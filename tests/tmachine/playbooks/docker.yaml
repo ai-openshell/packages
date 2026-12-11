@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Install Docker
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+
+    - name: Install Docker
+      ansible.builtin.apt:
+        name: docker.io
+        update_cache: true
+
+    - name: Let the tmachine user use Docker
+      ansible.builtin.user:
+        name: tmachine
+        groups: docker
+        append: true

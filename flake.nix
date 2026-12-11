@@ -21,7 +21,7 @@
     };
     openshell.url = "github:ai-openshell/openshell/v0.1.12-pre.5";
     desktop = {
-      url = "github:ai-openshell/desktop/bda286f02c74e9e66c46e0285d96d3fc61454969";
+      url = "github:ai-openshell/desktop/d3ae604afd47ba2e37df6d83847316c64531c241";
       flake = false;
     };
   };
@@ -48,6 +48,7 @@
             };
           };
 
+          packages.deb = pkgs.callPackage ./deb { inherit (inputs) desktop; };
           packages.tmachine = pkgs.callPackage ./tests/tmachine { inherit (inputs) openshell; };
         };
     };

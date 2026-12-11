@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-{ images }:
+{ images, cliArchive }:
 {
   machines = [
     {
@@ -22,6 +22,17 @@
       };
     }
     {
+      name = "ubuntu-docker";
+      machine = "ubuntu";
+      setup = {
+        use_galaxy = false;
+        playbooks = [
+          "${./playbooks/ubuntu.yaml}"
+          "${./playbooks/docker.yaml}"
+        ];
+      };
+    }
+    {
       name = "fedora";
       machine = "fedora";
       setup = {
@@ -38,12 +49,26 @@
       playbooks = [ ];
       inputs = { };
     }
+    {
+      name = "deb";
+      use_galaxy = false;
+      playbooks = [ "${./playbooks/deb.yaml}" ];
+      inputs = {
+        openshell_deb = "artifacts/openshell.deb";
+        openshell_cli_archive = "${cliArchive}";
+      };
+    }
   ];
 
   testsuites = [
     {
       name = "boot";
       playbooks = [ "${./playbooks/boot.yaml}" ];
+      inputs = { };
+    }
+    {
+      name = "smoke";
+      playbooks = [ "${./playbooks/smoke.yaml}" ];
       inputs = { };
     }
   ];

@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Install the OpenShell Debian package
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+
+    - name: Copy the package
+      ansible.builtin.copy:
+        src: "{{ openshell_deb }}"
+        dest: /var/tmp/openshell.deb
+        mode: "0644"
+
+    - name: Install the package
+      become: true
+      ansible.builtin.apt:
+        deb: /var/tmp/openshell.deb
+
+    # The package holds only openshelld; the CLI is a release binary.
+    - name: Install the OpenShell CLI
+      become: true
+      ansible.builtin.unarchive:
+        src: "{{ openshell_cli_archive }}"
+        dest: /usr/local/bin
+        owner: root
+        group: root
+
+    - name: Keep the user's services running without a login session
+      become: true
+      ansible.builtin.command:
+        argv: [loginctl, enable-linger, tmachine]
+        creates: /var/lib/systemd/linger/tmachine
+
+    - name: Start openshelld
+      ansible.builtin.systemd_service:
+        name: openshelld.service
+        scope: user
+        enabled: true
+        state: started
+
+    - name: Wait for the gateway
+      ansible.builtin.wait_for:
+        port: 17670
+        timeout: 60
+
+    - name: Register the gateway
+      ansible.builtin.command:
+        argv: [openshell, gateway, add, "https://127.0.0.1:17670", --local, --name, openshell]
+      changed_when: true
