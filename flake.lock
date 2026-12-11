@@ -3,17 +3,17 @@
     "desktop": {
       "flake": false,
       "locked": {
-        "lastModified": 1796234012,
-        "narHash": "sha256-FqTLBvLFnSTl8LUJY1/wjTF6+jYD0axvkomg2444Qg4=",
+        "lastModified": 1796984342,
+        "narHash": "sha256-rel0dT8TzfHGXEdGoAckpTiPJTWZ6zKsAzUkvV3RRTo=",
         "owner": "ai-openshell",
         "repo": "desktop",
-        "rev": "bda286f02c74e9e66c46e0285d96d3fc61454969",
+        "rev": "d3ae604afd47ba2e37df6d83847316c64531c241",
         "type": "github"
       },
       "original": {
         "owner": "ai-openshell",
         "repo": "desktop",
-        "rev": "bda286f02c74e9e66c46e0285d96d3fc61454969",
+        "rev": "d3ae604afd47ba2e37df6d83847316c64531c241",
         "type": "github"
       }
     },
