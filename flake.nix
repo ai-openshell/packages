@@ -48,6 +48,7 @@
             };
           };
 
+          packages.deb = pkgs.callPackage ./deb { inherit (inputs) desktop; };
           packages.tmachine = pkgs.callPackage ./tests/tmachine { inherit (inputs) openshell; };
         };
     };

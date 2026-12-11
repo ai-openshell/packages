@@ -1,0 +1,30 @@
+Source: openshell
+Section: utils
+Priority: optional
+Maintainer: NVIDIA OpenShell Maintainers <openshell@nvidia.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ ca-certificates,
+ cargo,
+ cmake,
+ pkgconf,
+ python3,
+ rustc (>= 1.95),
+Standards-Version: 4.7.2
+Homepage: https://github.com/ai-openshell/desktop
+Rules-Requires-Root: no
+
+Package: openshell
+Architecture: amd64 arm64
+Depends:
+ ${misc:Depends},
+ ${shlibs:Depends},
+Recommends:
+ docker.io | docker-ce | podman,
+Description: Safe, sandboxed runtimes for autonomous AI agents
+ OpenShell launches and manages policy-enforced AI agent sandboxes. This
+ package installs openshelld, the OpenShell gateway with the Docker and
+ Podman compute drivers built in, and a per-user systemd unit to run it.
+ .
+ The systemd unit is user-scope. To start it, run
+ `systemctl --user enable --now openshelld`.
