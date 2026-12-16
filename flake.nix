@@ -28,6 +28,12 @@
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [ inputs.treefmt-nix.flakeModule ];
 
+      flake.lib.openshellVersion =
+        let
+          lock = builtins.fromJSON (builtins.readFile "${inputs.desktop}/flake.lock");
+        in
+        inputs.nixpkgs.lib.removePrefix "v" lock.nodes.openshell.original.ref;
+
       systems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -45,7 +51,10 @@
             };
           };
 
-          packages.deb = pkgs.callPackage ./deb { inherit (inputs) desktop; };
+          packages.deb = pkgs.callPackage ./deb {
+            inherit (inputs) desktop;
+            inherit (inputs.self.lib) openshellVersion;
+          };
           packages.tmachine = pkgs.callPackage ./tests/tmachine { inherit (inputs) openshell; };
         };
     };

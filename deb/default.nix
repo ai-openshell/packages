@@ -6,6 +6,7 @@
 {
   callPackage,
   desktop,
+  openshellVersion,
   writeShellApplication,
 }:
 let
@@ -14,6 +15,7 @@ let
 in
 writeShellApplication {
   name = "build-deb";
+  runtimeEnv.OPENSHELL_GIT_VERSION = openshellVersion;
   text = ''
     output=$(mkdir -p "''${1:-artifacts}" && cd "''${1:-artifacts}" && pwd)
 
@@ -22,6 +24,7 @@ writeShellApplication {
       --volume "$output:/out" \
       --volume openshell-deb-cargo:/root/.cargo/registry \
       --env HOST_OWNER="$(id -u):$(id -g)" \
+      --env OPENSHELL_GIT_VERSION \
       ${image} /src/build.sh
 
     ls -l "$output"
