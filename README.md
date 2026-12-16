@@ -5,12 +5,21 @@ Packages for OpenShell
 
 ## Updating a source
 
-The upstream sources are pinned as inputs in `flake.nix`. To move to a new
-release, change the tag in the input's `url`, then update the lock:
+Desktop pins the OpenShell source. To update both, change the commit in
+`desktop.url` in `flake.nix`, then update the lock:
 
 ```sh
-nix flake update openshell
+nix flake update desktop
+nix run .#update-vm-runtime
 ```
+
+The updater reads the Quay manifests for Desktop's OpenShell revision and
+kernel version. Commit `vm-runtime/pins.json` with `flake.lock` when it changes.
+
+## VM runtime
+
+Build the shared guest kernel, compressed sandbox, supervisor and static
+`umoci` for the host architecture with `nix build .#vm-runtime`.
 
 ## Formatting
 
