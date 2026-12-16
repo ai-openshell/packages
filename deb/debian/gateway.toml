@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[openshell]
+version = 2
+
+[openshell.drivers.docker]
+sandbox_runtime_path = "/usr/lib/openshell/openshell-sandbox"
+
+[openshell.drivers.podman]
+sandbox_runtime_path = "/usr/lib/openshell/openshell-sandbox"
+
+[openshell.drivers.vm]
+sandbox_runtime_path = "/usr/lib/openshell/openshell-sandbox"
+kernel_path = "/usr/lib/openshell/vm-kernel"

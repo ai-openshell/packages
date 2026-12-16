@@ -5,7 +5,9 @@ Description=OpenShell daemon
 Documentation=https://github.com/ai-openshell/desktop
 
 [Service]
-ExecStart=/usr/bin/openshelld
+ConfigurationDirectory=openshell/gateway.d
+ConfigurationDirectoryMode=0700
+ExecStart=/usr/bin/openshelld --config /etc/openshell/gateway.toml --config-dir %E/openshell/gateway.d
 Restart=on-failure
 
 [Install]

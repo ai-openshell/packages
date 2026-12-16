@@ -1,3 +1,5 @@
 target/release/openshell usr/bin
 target/release/openshelld usr/bin
+debian/gateway.toml etc/openshell
+runtime/openshell-sandbox usr/lib/openshell
 runtime/vm-kernel usr/lib/openshell

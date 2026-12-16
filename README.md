@@ -41,8 +41,9 @@ nix flake check
 The `openshell` Debian package includes the `openshell` CLI and the
 `openshelld` gateway with Docker, Podman, VM and shared supervisor support.
 Nix assembles both source trees from the Desktop pin and fetches the guest
-kernel, sandbox and supervisor from pinned Quay layers. The VM driver embeds
-the sandbox, supervisor and static `umoci`. The build runs
+kernel, sandbox and supervisor from pinned Quay layers. The drivers share
+the installed sandbox executable. The VM driver embeds the supervisor and
+static `umoci`. The build runs
 `dpkg-buildpackage` in a Debian 13 container and requires Docker.
 It writes the package to `artifacts/` or to the directory given as an argument.
 
@@ -50,8 +51,14 @@ It writes the package to `artifacts/` or to the directory given as an argument.
 nix run .#deb
 ```
 
-To use microVMs, make sure your user can read and write `/dev/kvm` and
-configure `~/.config/openshell/gateway.toml` before starting the service.
+The user service reads `/etc/openshell/gateway.toml` for the Docker, Podman
+and VM sandbox paths and the VM kernel path. It auto-detects the driver.
+To override these defaults, use `~/.config/openshell/gateway.d/*.toml`.
+The service reads these files in lexical order instead of loading a user
+`gateway.toml`. Each file must declare `[openshell]` with `version = 2`.
+
+To select microVMs, make sure your user can read and write `/dev/kvm` and
+create `~/.config/openshell/gateway.d/10-driver.toml` with these settings.
 
 ```toml
 [openshell]
@@ -59,10 +66,10 @@ version = 2
 
 [openshell.gateway]
 compute_driver = "vm"
-
-[openshell.drivers.vm]
-kernel_path = "/usr/lib/openshell/vm-kernel"
 ```
+
+Restart a running gateway with `systemctl --user restart openshelld` after
+changing the configuration.
 
 For any driver, start the user service and register the local gateway once
 as the user who will run the CLI.
