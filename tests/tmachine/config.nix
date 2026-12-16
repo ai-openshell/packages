@@ -44,6 +44,17 @@
       };
     }
     {
+      name = "ubuntu-podman";
+      machine = "ubuntu";
+      setup = {
+        use_galaxy = false;
+        playbooks = [
+          "${./playbooks/ubuntu.yaml}"
+          "${./playbooks/podman.yaml}"
+        ];
+      };
+    }
+    {
       name = "fedora";
       machine = "fedora";
       setup = {
@@ -79,7 +90,12 @@
     {
       name = "smoke";
       playbooks = [ "${./playbooks/smoke.yaml}" ];
-      inputs = { };
+      inputs.container_engine = "docker";
+    }
+    {
+      name = "smoke-podman";
+      playbooks = [ "${./playbooks/smoke.yaml}" ];
+      inputs.container_engine = "podman";
     }
     {
       name = "smoke-vm";

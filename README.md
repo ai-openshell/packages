@@ -106,11 +106,14 @@ nix run .#tmachine -- test ubuntu none boot
 nix run .#tmachine -- test fedora none boot
 ```
 
-Install the Debian package, read from `artifacts/openshell.deb`, on Ubuntu with
-Docker and run a command in a sandbox:
+Each command installs `artifacts/openshell.deb` in a separate Ubuntu guest
+with Docker or rootless Podman. The test runs a command in a sandbox, checks
+that the selected engine runs only the workload container, then deletes the
+sandbox.
 
 ```sh
 nix run .#tmachine -- test ubuntu-docker deb smoke
+nix run .#tmachine -- test ubuntu-podman deb smoke-podman
 ```
 
 With nested KVM enabled, run a microVM in Ubuntu and check its kernel
