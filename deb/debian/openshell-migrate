@@ -1,0 +1,53 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+umask 077
+
+config=${XDG_CONFIG_HOME:-"$HOME/.config"}
+old=openshell-gateway.service
+link="$config/systemd/user/default.target.wants/$old"
+base="$config/openshell/gateway.toml"
+dropins="$config/openshell/gateway.d"
+
+# dpkg has already removed the old unit, so systemctl cannot disable it.
+enabled=false
+if [ -L "$link" ] && [ "$(readlink "$link")" = "/usr/lib/systemd/user/$old" ]; then
+    enabled=true
+fi
+
+systemctl --user daemon-reload
+running=false
+if systemctl --user is-active --quiet "$old"; then
+    running=true
+fi
+
+if [ -L "$base" ]; then
+    echo "Cannot migrate a symlink. Move the gateway settings into $dropins manually." >&2
+    exit 1
+fi
+if "$running" || [ -f "$base" ]; then
+    mkdir -p "$dropins"
+fi
+if [ -f "$base" ]; then
+    dest="$dropins/00-gateway.toml"
+    if [ -e "$dest" ] || [ -L "$dest" ]; then
+        echo "$dest already exists. Merge $base into it manually." >&2
+        exit 1
+    fi
+    mv -nT "$base" "$dest"
+    test ! -e "$base"
+fi
+
+if "$running"; then
+    openshelld config preflight --config /etc/openshell/gateway.toml --config-dir "$dropins"
+fi
+if "$enabled"; then
+    systemctl --user enable openshelld.service
+fi
+if "$running"; then
+    systemctl --user stop "$old"
+    systemctl --user start openshelld.service
+fi
+if "$enabled"; then
+    unlink "$link"
+fi

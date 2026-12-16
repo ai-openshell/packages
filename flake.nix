@@ -40,6 +40,7 @@
         ./nix/formatter.nix
         ./nix/versions.nix
         ./openshell-runtime-artifacts/flake-module.nix
+        ./deb/flake-module.nix
         ./tests/tmachine/flake-module.nix
       ];
     };

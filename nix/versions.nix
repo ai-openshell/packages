@@ -9,6 +9,7 @@ let
 in
 {
   _module.args.versions = {
+    desktop = lib.removePrefix "v" desktop.original.ref;
     openshell = lib.removePrefix "v" (
       openshell.original.ref or (throw "Desktop must pin an OpenShell release tag for the Quay images")
     );
