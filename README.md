@@ -33,13 +33,16 @@ It writes the package to `artifacts/` or to the directory given as an argument.
 nix run .#deb
 ```
 
-After installation, start the user service and register the local gateway
-once as the user who will run the CLI.
+After installation, start the gateway as the user who will run the CLI.
 
 ```sh
 systemctl --user enable --now openshelld
-openshell gateway add https://127.0.0.1:17670 --local --name openshell
+openshell status
 ```
+
+The package sets the local gateway at `https://127.0.0.1:17670` as the
+system default in `/etc/openshell`. Each user's gateway selection takes
+precedence. Client certificates stay in the user's configuration directory.
 
 ## Integration tests
 

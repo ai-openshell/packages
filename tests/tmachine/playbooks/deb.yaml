@@ -35,8 +35,3 @@
       ansible.builtin.wait_for:
         port: 17670
         timeout: 60
-
-    - name: Register the gateway
-      ansible.builtin.command:
-        argv: [openshell, gateway, add, "https://127.0.0.1:17670", --local, --name, openshell]
-      changed_when: true
