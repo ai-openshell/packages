@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-{ images }:
+{ images, kernelVersion }:
 {
   machines = [
     {
@@ -19,6 +19,17 @@
       setup = {
         use_galaxy = false;
         playbooks = [ "${./playbooks/ubuntu.yaml}" ];
+      };
+    }
+    {
+      name = "ubuntu-vm";
+      machine = "ubuntu";
+      setup = {
+        use_galaxy = false;
+        playbooks = [
+          "${./playbooks/ubuntu.yaml}"
+          "${./playbooks/vm.yaml}"
+        ];
       };
     }
     {
@@ -69,6 +80,11 @@
       name = "smoke";
       playbooks = [ "${./playbooks/smoke.yaml}" ];
       inputs = { };
+    }
+    {
+      name = "smoke-vm";
+      playbooks = [ "${./playbooks/smoke.yaml}" ];
+      inputs.vm_kernel_version = "${kernelVersion}";
     }
   ];
 }

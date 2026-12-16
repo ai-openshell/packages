@@ -24,13 +24,21 @@
       changed_when: false
       failed_when: exec.rc != 0 or exec.stdout != "hello"
 
-    # The sandbox is a workload container and its supervisor container.
-    - name: Check that Docker runs the sandbox
+    - name: Check that Docker runs only the workload with shared supervision
+      when: vm_kernel_version is not defined
       ansible.builtin.command:
         argv: [docker, ps, --quiet, --filter, name=openshell-default--smoke]
       register: containers
       changed_when: false
-      failed_when: containers.stdout_lines | length != 2
+      failed_when: containers.rc != 0 or containers.stdout_lines | length != 1
+
+    - name: Check that the microVM booted the packaged kernel
+      when: vm_kernel_version is defined
+      ansible.builtin.command:
+        argv: [openshell, sandbox, exec, smoke, --no-tty, --, uname, -r]
+      register: kernel
+      changed_when: false
+      failed_when: kernel.rc != 0 or kernel.stdout != lookup('ansible.builtin.file', vm_kernel_version)
 
     - name: Delete the sandbox
       ansible.builtin.command:

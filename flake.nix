@@ -55,7 +55,7 @@
             inherit (inputs) desktop;
             inherit (inputs.self.lib) openshellVersion;
           };
-          packages.tmachine = pkgs.callPackage ./tests/tmachine { inherit (inputs) openshell; };
+          packages.tmachine = pkgs.callPackage ./tests/tmachine { inherit (inputs) desktop openshell; };
         };
     };
 }
