@@ -5,12 +5,26 @@ Packages for OpenShell
 
 ## Updating a source
 
-The upstream sources are pinned as inputs in `flake.nix`. To move to a new
-release, change the tag in the input's `url`, then update the lock:
+Desktop pins the OpenShell source. To update both, change the Desktop
+release tag in `flake.nix` and run the following commands.
 
 ```sh
-nix flake update openshell
+nix flake update desktop
+nix run .#update-runtime-artifacts
 ```
+
+The updater resolves Quay's sandbox and supervisor images by OpenShell
+release tag and the kernel by its Linux LTS version. Commit the resulting
+layer digests in `openshell-runtime-artifacts/pins.json` with `flake.lock`.
+The updater runs from any directory in this checkout on Linux and on
+Apple silicon Macs.
+
+## Runtime artifacts
+
+On Linux, `nix build '.#openshell-runtime-artifacts^*'` builds both outputs.
+The default output contains the sandbox executable for all three drivers
+and the VM kernel. The `embed` output contains the compressed supervisor
+and static `umoci` that Cargo embeds in the VM driver.
 
 ## Formatting
 
