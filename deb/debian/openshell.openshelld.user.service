@@ -7,6 +7,7 @@ Documentation=https://github.com/ai-openshell/desktop
 [Service]
 ConfigurationDirectory=openshell/gateway.d
 ConfigurationDirectoryMode=0700
+EnvironmentFile=-%E/openshell/gateway.env
 ExecStart=/usr/bin/openshelld --config /etc/openshell/gateway.toml --config-dir %E/openshell/gateway.d
 Restart=on-failure
 

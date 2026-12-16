@@ -79,6 +79,23 @@ systemctl --user enable --now openshelld
 openshell gateway add https://127.0.0.1:17670 --local --name openshell
 ```
 
+### Upgrading from openshell-gateway
+
+If you used the old gateway, run the migration once from your own session
+after upgrading the Debian package. Run it without `sudo`.
+
+```sh
+openshell-migrate
+```
+
+The command moves `~/.config/openshell/gateway.toml` to
+`~/.config/openshell/gateway.d/00-gateway.toml` without overwriting an
+existing file. The service still reads `~/.config/openshell/gateway.env`.
+The migration preserves whether the gateway starts at login and whether
+it is currently running. Switching a running gateway briefly interrupts
+connections. Existing registrations, certificates and sandbox data stay
+in place.
+
 ## Integration tests
 
 Run the integration tests in an Ubuntu or a Fedora virtual machine. This needs

@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -e
+
+if [ "$1" = configure ] && [ -n "$2" ] && dpkg --compare-versions "$2" lt '0.1.14~pre.2-1'; then
+    echo 'If you used openshell-gateway, run openshell-migrate as your normal user to switch to openshelld.'
+fi
+
+#DEBHELPER#
