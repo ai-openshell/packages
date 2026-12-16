@@ -33,12 +33,13 @@
       systems = [
         "x86_64-linux"
         "aarch64-linux"
+        "aarch64-darwin"
       ];
 
       imports = [
         ./nix/formatter.nix
         ./nix/versions.nix
-        ./vm-runtime/flake-module.nix
+        ./openshell-runtime-artifacts/flake-module.nix
         ./tests/tmachine/flake-module.nix
       ];
     };

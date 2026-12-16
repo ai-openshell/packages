@@ -5,6 +5,8 @@
   perSystem =
     { pkgs, ... }:
     {
-      packages.tmachine = pkgs.callPackage ./. { inherit (inputs) openshell; };
+      packages = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        tmachine = pkgs.callPackage ./. { inherit (inputs) openshell; };
+      };
     };
 }

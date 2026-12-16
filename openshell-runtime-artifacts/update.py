@@ -14,7 +14,7 @@ def manifest(image, ref):
         return json.load(response)
 
 
-rev, version, kernel = sys.argv[1:]
+rev, version, kernel, output = sys.argv[1:]
 # Only the supervisor has a base image (14 distroless layers).
 images = {
     "sandbox-kernel": (f"linux-lts-{kernel}", 1),
@@ -42,4 +42,4 @@ pins = {
     "kernelVersion": kernel,
     "layers": layers,
 }
-Path("vm-runtime/pins.json").write_text(json.dumps(pins, indent=2) + "\n")
+Path(output).write_text(json.dumps(pins, indent=2) + "\n")
