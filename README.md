@@ -5,11 +5,11 @@ Packages for OpenShell
 
 ## Updating a source
 
-The upstream sources are pinned as inputs in `flake.nix`. To move to a new
-release, change the tag in the input's `url`, then update the lock:
+Desktop pins the OpenShell source. To update both, change the commit in
+`desktop.url` in `flake.nix`, then update the lock:
 
 ```sh
-nix flake update openshell
+nix flake update desktop
 ```
 
 ## Formatting
