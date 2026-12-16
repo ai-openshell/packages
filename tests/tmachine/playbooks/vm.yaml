@@ -11,15 +11,15 @@
         groups: kvm
         append: true
 
-    - name: Create the user's OpenShell config directory
+    - name: Create the user's gateway drop-in directory
       ansible.builtin.file:
-        path: ~/.config/openshell
+        path: ~/.config/openshell/gateway.d
         state: directory
         mode: "0700"
 
-    - name: Select the VM driver and the packaged kernel
+    - name: Select the VM driver
       ansible.builtin.copy:
-        dest: ~/.config/openshell/gateway.toml
+        dest: ~/.config/openshell/gateway.d/10-driver.toml
         mode: "0600"
         content: |
           [openshell]
@@ -27,6 +27,3 @@
 
           [openshell.gateway]
           compute_driver = "vm"
-
-          [openshell.drivers.vm]
-          kernel_path = "/usr/lib/openshell/vm-kernel"
