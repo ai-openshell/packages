@@ -4,6 +4,7 @@ Source: https://github.com/ai-openshell/desktop
 
 Files: *
 Copyright: 2025-2026 NVIDIA CORPORATION & AFFILIATES
+           2026 Cloud Native Computing Foundation and OpenShell contributors
 License: Apache-2.0
  On Debian systems, the complete text of the Apache License, Version 2.0
  can be found in /usr/share/common-licenses/Apache-2.0.
