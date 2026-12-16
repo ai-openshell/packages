@@ -27,7 +27,7 @@ runCommand "openshell-vm-runtime" { nativeBuildInputs = [ zstd ]; } ''
   set -o pipefail
   mkdir $out
   tar -xOzf ${layers.sandbox-kernel} ./${kernel.target} >$out/vm-kernel
-  tar -xOzf ${layers.sandbox} openshell-sandbox | zstd -q >$out/openshell-sandbox.zst
+  tar -xzf ${layers.sandbox} -C "$out" openshell-sandbox
   tar -xOzf ${layers.supervisor} openshell-supervisor | zstd -q >$out/openshell-supervisor.zst
   zstd -qc ${pkgsStatic.umoci}/bin/umoci >$out/umoci.zst
 ''

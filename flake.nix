@@ -19,7 +19,7 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    desktop.url = "github:ai-openshell/desktop/f006ddad4739fd29d4b38dcab8affbae60af554d";
+    desktop.url = "github:ai-openshell/desktop/v0.1.14-pre.2";
     openshell.follows = "desktop/openshell";
   };
 

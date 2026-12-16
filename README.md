@@ -5,7 +5,7 @@ Packages for OpenShell
 
 ## Updating a source
 
-Desktop pins the OpenShell source. To update both, change the commit in
+Desktop pins the OpenShell source. To update both, change the tag in
 `desktop.url` in `flake.nix`, then update the lock:
 
 ```sh
@@ -18,8 +18,8 @@ kernel version. Commit `vm-runtime/pins.json` with `flake.lock` when it changes.
 
 ## VM runtime
 
-Build the shared guest kernel, compressed sandbox, supervisor and static
-`umoci` for the host architecture with `nix build .#vm-runtime`.
+Build the guest kernel, sandbox executable and compressed copies of the
+supervisor and static `umoci` with `nix build .#vm-runtime`.
 
 ## Formatting
 
