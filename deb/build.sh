@@ -18,7 +18,8 @@ mkdir /build
 cp -r /src /build/openshell
 chmod -R u+w /build/openshell
 cd /build/openshell
-apt-get build-dep -y --no-install-recommends -t trixie-backports ./
+apt-get install -y --no-install-recommends rustc/trixie-backports cargo/trixie-backports
+apt-get build-dep -y --no-install-recommends ./
 
 dpkg-buildpackage --build=binary --no-sign
 install -m 0644 ../openshell_*.deb /out/

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Configure the VM driver
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Let the tmachine user use KVM
+      become: true
+      ansible.builtin.user:
+        name: tmachine
+        groups: kvm
+        append: true
+
+    - name: Create the user's gateway drop-in directory
+      ansible.builtin.file:
+        path: ~/.config/openshell/gateway.d
+        state: directory
+        mode: "0700"
+
+    - name: Select the VM driver
+      ansible.builtin.copy:
+        dest: ~/.config/openshell/gateway.d/10-driver.toml
+        mode: "0600"
+        content: |
+          [openshell]
+          version = 2
+
+          [openshell.gateway]
+          compute_driver = "vm"
