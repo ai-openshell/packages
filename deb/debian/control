@@ -17,6 +17,7 @@ Rules-Requires-Root: no
 Package: openshell
 Architecture: amd64 arm64
 Depends:
+ e2fsprogs (>= 1.43),
  ${misc:Depends},
  ${shlibs:Depends},
 Recommends:
@@ -24,7 +25,7 @@ Recommends:
 Description: Safe, sandboxed runtimes for autonomous AI agents
  OpenShell launches and manages policy-enforced AI agent sandboxes. This
  package installs the openshell CLI and the openshelld gateway with the
- Docker and Podman compute drivers and a per-user systemd unit.
+ Docker, Podman and VM compute drivers and a per-user systemd unit.
  .
  The systemd unit is user-scope. To start it, run
  `systemctl --user enable --now openshelld`.
