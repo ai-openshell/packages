@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-{ images }:
+{ images, kernelVersion }:
 {
   machines = [
     {
@@ -22,6 +22,28 @@
       };
     }
     {
+      name = "ubuntu-vm";
+      machine = "ubuntu";
+      setup = {
+        use_galaxy = false;
+        playbooks = [
+          "${./playbooks/ubuntu.yaml}"
+          "${./playbooks/vm.yaml}"
+        ];
+      };
+    }
+    {
+      name = "ubuntu-docker";
+      machine = "ubuntu";
+      setup = {
+        use_galaxy = false;
+        playbooks = [
+          "${./playbooks/ubuntu.yaml}"
+          "${./playbooks/docker.yaml}"
+        ];
+      };
+    }
+    {
       name = "fedora";
       machine = "fedora";
       setup = {
@@ -38,6 +60,14 @@
       playbooks = [ ];
       inputs = { };
     }
+    {
+      name = "deb";
+      use_galaxy = false;
+      playbooks = [ "${./playbooks/deb.yaml}" ];
+      inputs = {
+        openshell_deb = "artifacts/openshell.deb";
+      };
+    }
   ];
 
   testsuites = [
@@ -45,6 +75,16 @@
       name = "boot";
       playbooks = [ "${./playbooks/boot.yaml}" ];
       inputs = { };
+    }
+    {
+      name = "smoke";
+      playbooks = [ "${./playbooks/smoke.yaml}" ];
+      inputs = { };
+    }
+    {
+      name = "smoke-vm";
+      playbooks = [ "${./playbooks/smoke.yaml}" ];
+      inputs.vm_kernel_version = "${kernelVersion}";
     }
   ];
 }

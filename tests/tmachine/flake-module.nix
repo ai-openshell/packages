@@ -5,6 +5,6 @@
   perSystem =
     { pkgs, ... }:
     {
-      packages.tmachine = pkgs.callPackage ./. { inherit (inputs) openshell; };
+      packages.tmachine = pkgs.callPackage ./. { inherit (inputs) desktop openshell; };
     };
 }
