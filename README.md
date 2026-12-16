@@ -105,3 +105,17 @@ Linux with KVM:
 nix run .#tmachine -- test ubuntu none boot
 nix run .#tmachine -- test fedora none boot
 ```
+
+Install the Debian package, read from `artifacts/openshell.deb`, on Ubuntu with
+Docker and run a command in a sandbox:
+
+```sh
+nix run .#tmachine -- test ubuntu-docker deb smoke
+```
+
+With nested KVM enabled, run a microVM in Ubuntu and check its kernel
+release against the Desktop pin.
+
+```sh
+nix run .#tmachine -- test ubuntu-vm deb smoke-vm
+```

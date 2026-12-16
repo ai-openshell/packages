@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 {
   ansible,
+  desktop,
   formats,
   openshell,
   qemu,
   sshpass,
   stdenv,
   writeShellApplication,
+  writeText,
 }:
 let
   inherit (stdenv.hostPlatform) system;
@@ -14,7 +16,10 @@ let
     pkgs = openshell.inputs.nixpkgs.legacyPackages.${system};
   };
   config = (formats.yaml { }).generate "tmachine-config.yaml" (
-    import ./config.nix { inherit images; }
+    import ./config.nix {
+      inherit images;
+      kernelVersion = writeText "vm-kernel-version" desktop.packages.${system}.vm-kernel.version;
+    }
   );
 in
 writeShellApplication {
