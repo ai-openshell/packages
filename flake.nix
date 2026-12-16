@@ -19,7 +19,11 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    desktop.url = "github:ai-openshell/desktop/v0.1.14-pre.2";
+    desktop = {
+      url = "github:ai-openshell/desktop/v0.1.14-pre.2";
+      inputs.flake-parts.follows = "flake-parts";
+      inputs.treefmt-nix.follows = "treefmt-nix";
+    };
     openshell.follows = "desktop/openshell";
   };
 
@@ -33,7 +37,7 @@
 
       imports = [
         ./nix/formatter.nix
-        ./nix/openshell-version.nix
+        ./nix/versions.nix
         ./vm-runtime/flake-module.nix
         ./tests/tmachine/flake-module.nix
       ];

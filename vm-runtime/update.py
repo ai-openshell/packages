@@ -14,10 +14,15 @@ def manifest(image, ref):
         return json.load(response)
 
 
-rev, kernel = sys.argv[1:]
-images = {"sandbox-kernel": f"linux-lts-{kernel}", "sandbox": rev, "supervisor": rev}
+rev, version, kernel = sys.argv[1:]
+# Only the supervisor has a base image (14 distroless layers).
+images = {
+    "sandbox-kernel": (f"linux-lts-{kernel}", 1),
+    "sandbox": (version, 1),
+    "supervisor": (version, 15),
+}
 layers = {"x86_64-linux": {}, "aarch64-linux": {}}
-for image, tag in images.items():
+for image, (tag, expected) in images.items():
     index = manifest(image, tag)
     refs = {
         entry["platform"]["architecture"]: entry["digest"]
@@ -25,9 +30,16 @@ for image, tag in images.items():
         if entry["platform"]["os"] == "linux"
     }
     for arch, system in (("amd64", "x86_64-linux"), ("arm64", "aarch64-linux")):
-        # The supervisor binary sits above its distroless base. The other images have one layer.
-        digest = manifest(image, refs[arch])["layers"][-1]["digest"]
+        blobs = manifest(image, refs[arch])["layers"]
+        if len(blobs) != expected:
+            sys.exit(f"{image}:{tag} ({arch}): expected {expected} layers, got {len(blobs)}")
+        digest = blobs[-1]["digest"]
         layers[system][image] = digest.removeprefix("sha256:")
 
-pins = {"openshellRev": rev, "kernelVersion": kernel, "layers": layers}
+pins = {
+    "openshellRev": rev,
+    "openshellVersion": version,
+    "kernelVersion": kernel,
+    "layers": layers,
+}
 Path("vm-runtime/pins.json").write_text(json.dumps(pins, indent=2) + "\n")

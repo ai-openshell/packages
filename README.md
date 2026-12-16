@@ -5,16 +5,17 @@ Packages for OpenShell
 
 ## Updating a source
 
-Desktop pins the OpenShell source. To update both, change the tag in
-`desktop.url` in `flake.nix`, then update the lock:
+Desktop pins the OpenShell source. To update both, change the Desktop
+release tag in `flake.nix` and run the following commands.
 
 ```sh
 nix flake update desktop
 nix run .#update-vm-runtime
 ```
 
-The updater reads the Quay manifests for Desktop's OpenShell revision and
-kernel version. Commit `vm-runtime/pins.json` with `flake.lock` when it changes.
+The updater resolves Quay's sandbox and supervisor images by OpenShell
+release tag and the kernel by its Linux LTS version. Commit the resulting
+layer digests in `vm-runtime/pins.json` with `flake.lock`.
 
 ## VM runtime
 
