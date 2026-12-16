@@ -1,0 +1,3 @@
+target/release/openshell usr/bin
+target/release/openshelld usr/bin
+runtime/vm-kernel usr/lib/openshell

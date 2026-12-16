@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[Unit]
+Description=OpenShell daemon
+Documentation=https://github.com/ai-openshell/desktop
+
+[Service]
+ExecStart=/usr/bin/openshelld
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

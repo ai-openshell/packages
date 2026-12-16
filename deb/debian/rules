@@ -1,0 +1,22 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: Apache-2.0
+
+export CARGO_TARGET_DIR := $(CURDIR)/target
+export OPENSHELL_IMAGE_TAG := $(OPENSHELL_GIT_VERSION)
+export OPENSHELL_VM_RUNTIME_COMPRESSED_DIR := $(CURDIR)/embed
+
+%:
+	dh $@
+
+# Z3 is built from source and linked statically: OpenShell needs a newer Z3
+# than Ubuntu 24.04 has.
+override_dh_auto_build:
+	cargo build --release --locked --manifest-path desktop/Cargo.toml \
+		-p openshell-desktop --bin openshelld \
+		--no-default-features \
+		--features defaults-without-telemetry,openshell-server/vendored-z3
+	cargo build --release --locked --manifest-path openshell/Cargo.toml \
+		-p openshell-cli --bin openshell
+
+override_dh_installsystemduser:
+	dh_installsystemduser --no-enable --name=openshelld
