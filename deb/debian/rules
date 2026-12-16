@@ -16,6 +16,8 @@ override_dh_auto_build:
 		-p openshell-desktop --bin openshelld \
 		--no-default-features \
 		--features driver-docker,driver-podman,openshell-server/vendored-z3
+	cargo build --release --locked --manifest-path openshell/Cargo.toml \
+		-p openshell-cli --bin openshell
 
 override_dh_installsystemduser:
 	dh_installsystemduser --no-enable --name=openshelld

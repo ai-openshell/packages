@@ -23,8 +23,8 @@ Recommends:
  docker.io | docker-ce | podman,
 Description: Safe, sandboxed runtimes for autonomous AI agents
  OpenShell launches and manages policy-enforced AI agent sandboxes. This
- package installs openshelld, the OpenShell gateway with the Docker and
- Podman compute drivers built in, and a per-user systemd unit to run it.
+ package installs the openshell CLI and the openshelld gateway with the
+ Docker and Podman compute drivers and a per-user systemd unit.
  .
  The systemd unit is user-scope. To start it, run
  `systemctl --user enable --now openshelld`.

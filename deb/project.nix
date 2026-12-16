@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # The source tree that `dpkg-buildpackage` builds the package from: the Debian
-# packaging, the pinned desktop source and the script that builds them in a
-# Debian container.
+# packaging, the Desktop and OpenShell sources and the container build script.
 {
   desktop,
   lib,
@@ -24,6 +23,7 @@ runCommand "openshell-deb-project" { } ''
    -- NVIDIA OpenShell Maintainers <openshell@nvidia.com>  $(date -uR -d @${toString desktop.lastModified})
   EOF
   cp -r ${desktop} $out/desktop
+  cp -r ${desktop.inputs.openshell} $out/openshell
   printf %s ${desktop.inputs.openshell.rev} >$out/openshell-rev
   cp ${./build.sh} $out/build.sh
 ''

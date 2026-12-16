@@ -1,1 +1,2 @@
+target/release/openshell usr/bin
 target/release/openshelld usr/bin

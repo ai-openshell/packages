@@ -18,15 +18,6 @@
       ansible.builtin.apt:
         deb: /var/tmp/openshell.deb
 
-    # The package holds only openshelld; the CLI is a release binary.
-    - name: Install the OpenShell CLI
-      become: true
-      ansible.builtin.unarchive:
-        src: "{{ openshell_cli_archive }}"
-        dest: /usr/local/bin
-        owner: root
-        group: root
-
     - name: Keep the user's services running without a login session
       become: true
       ansible.builtin.command:

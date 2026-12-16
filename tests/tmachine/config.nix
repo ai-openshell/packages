@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-{ images, cliArchive }:
+{ images }:
 {
   machines = [
     {
@@ -55,7 +55,6 @@
       playbooks = [ "${./playbooks/deb.yaml}" ];
       inputs = {
         openshell_deb = "artifacts/openshell.deb";
-        openshell_cli_archive = "${cliArchive}";
       };
     }
   ];

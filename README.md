@@ -23,18 +23,23 @@ nix flake check
 
 ## Deb
 
-`deb/` holds the Debian packaging of `openshelld`, the OpenShell gateway with
-the Docker and Podman compute drivers built in. Nix assembles the source tree
-with the pinned `desktop` source, and `dpkg-buildpackage` builds it in a
-Debian 13 container, so this needs Docker. The package is written to
-`artifacts/`, or to the directory given as an argument:
+The `openshell` Debian package includes the `openshell` CLI and the
+`openshelld` gateway with the Docker and Podman drivers built in. Nix
+assembles both source trees from the Desktop pin. The build runs
+`dpkg-buildpackage` in a Debian 13 container and requires Docker.
+It writes the package to `artifacts/` or to the directory given as an argument.
 
 ```sh
 nix run .#deb
 ```
 
-The package is named `openshell`. It installs `openshelld` and a systemd user
-unit, started with `systemctl --user enable --now openshelld`.
+After installation, start the user service and register the local gateway
+once as the user who will run the CLI.
+
+```sh
+systemctl --user enable --now openshelld
+openshell gateway add https://127.0.0.1:17670 --local --name openshell
+```
 
 ## Integration tests
 
