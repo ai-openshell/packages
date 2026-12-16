@@ -1,4 +1,2 @@
 target/release/openshell usr/bin
 target/release/openshelld usr/bin
-debian/active_gateway etc/openshell
-debian/metadata.json etc/openshell/gateways/openshell
