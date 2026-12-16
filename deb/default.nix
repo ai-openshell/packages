@@ -19,9 +19,14 @@ writeShellApplication {
   runtimeEnv.OPENSHELL_GIT_VERSION = openshellVersion;
   text = ''
     output=$(mkdir -p "''${1:-artifacts}" && cd "''${1:-artifacts}" && pwd)
+    # The runner's Docker daemon shares the workspace but cannot see the Nix store.
+    src=$(mktemp -d "$PWD/.deb-src.XXXXXXXX")
+    trap 'rm -rf -- "$src"' EXIT
+    cp -r ${project}/. "$src/"
+    chmod -R u+w "$src"
 
     docker run --rm \
-      --volume ${project}:/src:ro \
+      --volume "$src:/src:ro" \
       --volume "$output:/out" \
       --volume openshell-deb-cargo:/root/.cargo/registry \
       --env HOST_OWNER="$(id -u):$(id -g)" \
