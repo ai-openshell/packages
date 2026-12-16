@@ -7,6 +7,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested deb from main
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,9 +21,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  deb:
-    name: Build and test
-    runs-on: openshell-ci-amd64
+  build:
+    name: Build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: openshell-ci-${{ matrix.arch }}
     timeout-minutes: 60
     env:
       NIX_CONFIG: accept-flake-config = true
@@ -28,15 +37,66 @@ jobs:
           persist-credentials: false
 
       - name: Build the deb
-        run: nix run .#deb
+        run: |
+          nix run .#deb
+          mv artifacts/openshell.deb artifacts/openshell_${{ matrix.arch }}.deb
 
       - name: Upload the deb
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: deb-linux-amd64
-          path: artifacts/openshell_*.deb
+          path: artifacts/openshell_${{ matrix.arch }}.deb
+          archive: false
           if-no-files-found: error
           retention-days: 5
+
+  test:
+    name: Smoke tests (amd64)
+    needs: build
+    runs-on: openshell-ci-amd64
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+    env:
+      NIX_CONFIG: accept-flake-config = true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '1' }}
+          persist-credentials: false
+
+      - name: Select a release for a version change or manual publication
+        id: release
+        if: github.event_name == 'push' || inputs.publish
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          release=$(nix eval --json .#deb.release)
+          version=$(jq -er .version <<<"$release")
+          channel=$(jq -er .channel <<<"$release")
+
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            previous=$(nix eval --raw "git+file://$PWD?rev=$BEFORE#deb" \
+              --apply 'deb: deb.release.version or ""')
+            if [[ -z "$previous" || "$previous" == "$version" ]]; then
+              exit 0
+            fi
+          fi
+
+          tag="v$version"
+          if [[ "$channel" == prereleases ]]; then
+            tag=prereleases
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: openshell_amd64.deb
+          path: artifacts
+
+      - name: Prepare the deb for tmachine
+        run: mv artifacts/openshell_amd64.deb artifacts/openshell.deb
 
       - name: Compute the tmachine setup layer keys
         id: layer-key
@@ -60,3 +120,41 @@ jobs:
 
       - name: Install the deb and run a microVM sandbox
         run: nix run .#tmachine -- test ubuntu-vm deb smoke-vm
+
+  publish:
+    name: Publish the debs
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && needs.test.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: openshell_*.deb
+          merge-multiple: true
+
+      - name: Publish both packages
+        uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
+        with:
+          name: OpenShell v${{ needs.test.outputs.version }}
+          tag_name: ${{ needs.test.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ needs.test.outputs.tag == 'prereleases' }}
+          overwrite_files: ${{ needs.test.outputs.tag == 'prereleases' }}
+          make_latest: ${{ needs.test.outputs.tag != 'prereleases' }}
+          generate_release_notes: ${{ needs.test.outputs.tag != 'prereleases' }}
+          files: |
+            openshell_amd64.deb
+            openshell_arm64.deb
+          fail_on_unmatched_files: true
+
+      # Updating an existing release leaves its Git tag in place.
+      - name: Advance the prereleases tag
+        if: needs.test.outputs.tag == 'prereleases'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/prereleases" \
+            -f sha="$GITHUB_SHA" --silent
