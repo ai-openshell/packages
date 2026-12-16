@@ -35,6 +35,7 @@
         ./nix/formatter.nix
         ./nix/openshell-version.nix
         ./vm-runtime/flake-module.nix
+        ./deb/flake-module.nix
         ./tests/tmachine/flake-module.nix
       ];
     };
