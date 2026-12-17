@@ -95,11 +95,28 @@
           WantedBy=default.target
 
     - name: Start the gateway
-      ansible.builtin.systemd_service:
-        name: openshell-gateway.service
-        scope: user
-        daemon_reload: true
-        state: started
+      block:
+        - name: Start the user service
+          ansible.builtin.systemd_service:
+            name: openshell-gateway.service
+            scope: user
+            daemon_reload: true
+            state: started
+      rescue:
+        - name: Collect the service status and journal
+          become: true
+          ansible.builtin.shell: |
+            podman --version
+            systemctl --user --machine=tmachine@ status openshell-gateway.service --no-pager
+            journalctl --no-pager --lines=80 _UID={{ ids.stdout.split()[0] }}
+            /usr/lib/systemd/system-generators/podman-user-generator --user --dryrun || /usr/libexec/podman/quadlet --user --dryrun
+          register: diagnostics
+          failed_when: false
+          changed_when: false
+
+        - name: Show the diagnostics
+          ansible.builtin.fail:
+            msg: "{{ diagnostics.stdout_lines + diagnostics.stderr_lines }}"
 
     - name: Wait for the gateway
       ansible.builtin.wait_for:
