@@ -62,6 +62,36 @@
         playbooks = [ ];
       };
     }
+    {
+      name = "fedora-docker";
+      machine = "fedora";
+      setup = {
+        use_galaxy = false;
+        playbooks = [ "${./playbooks/fedora-docker.yaml}" ];
+      };
+    }
+    {
+      name = "fedora-podman";
+      machine = "fedora";
+      setup = {
+        use_galaxy = false;
+        playbooks = [
+          "${./playbooks/boot.yaml}"
+          "${./playbooks/fedora-podman.yaml}"
+        ];
+      };
+    }
+    {
+      name = "fedora-vm";
+      machine = "fedora";
+      setup = {
+        use_galaxy = false;
+        playbooks = [
+          "${./playbooks/boot.yaml}"
+          "${./playbooks/vm.yaml}"
+        ];
+      };
+    }
   ];
 
   installers = [
@@ -77,6 +107,14 @@
       playbooks = [ "${./playbooks/deb.yaml}" ];
       inputs = {
         openshell_deb = "artifacts/openshell.deb";
+      };
+    }
+    {
+      name = "rpm";
+      use_galaxy = false;
+      playbooks = [ "${./playbooks/rpm.yaml}" ];
+      inputs = {
+        openshell_rpm = "artifacts/openshell.rpm";
       };
     }
   ];

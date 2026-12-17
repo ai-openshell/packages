@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Install Docker on Fedora
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+
+    - name: Install Docker
+      ansible.builtin.dnf:
+        name: [moby-engine, docker-cli]
+
+    - name: Enable Docker at boot
+      ansible.builtin.systemd_service:
+        name: docker.service
+        enabled: true
+
+    - name: Let the tmachine user use Docker
+      ansible.builtin.user:
+        name: tmachine
+        groups: docker
+        append: true
+
+    - name: Create the user's gateway drop-in directory
+      become: false
+      ansible.builtin.file:
+        path: ~/.config/openshell/gateway.d
+        state: directory
+        mode: "0700"
+
+    # Fedora ships Podman too, and openshelld detects it before Docker.
+    - name: Select Docker for the smoke test
+      become: false
+      ansible.builtin.copy:
+        dest: ~/.config/openshell/gateway.d/10-driver.toml
+        mode: "0600"
+        content: |
+          [openshell]
+          version = 2
+
+          [openshell.gateway]
+          compute_driver = "docker"

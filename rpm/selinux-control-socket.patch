@@ -1,0 +1,59 @@
+--- a/crates/openshell-desktop/src/shared_supervisor/mod.rs
++++ b/crates/openshell-desktop/src/shared_supervisor/mod.rs
+@@ -221,4 +221,48 @@
+         })
+     }
++
++    fn bind_control_proxy(
++        &self,
++        endpoint: SharedControlEndpoint,
++        route: String,
++    ) -> std::result::Result<StagedControlProxy, SharedSupervisorError> {
++        // Only Docker and Podman bind-mount a directory under this root.
++        let container_socket = matches!(
++            &endpoint,
++            SharedControlEndpoint::Unix(path) if path.starts_with(&self.socket_root)
++        );
++        let bind = || StagedControlProxy::bind(endpoint, self.runtime_address.clone(), route);
++        if !container_socket || !std::path::Path::new("/sys/fs/selinux/enforce").exists() {
++            return bind();
++        }
++
++        // Creation labels are thread-local. Use a short-lived thread so neither
++        // label can leak into later operations on a Tokio worker.
++        let runtime = tokio::runtime::Handle::current();
++        let unavailable =
++            |err| SharedSupervisorError::Unavailable(format!("bind SELinux control socket: {err}"));
++        std::thread::scope(|scope| {
++            std::thread::Builder::new()
++                .spawn_scoped(scope, || {
++                    let _guard = runtime.enter();
++                    std::fs::write(
++                        "/proc/thread-self/attr/sockcreate",
++                        "system_u:system_r:container_t:s0",
++                    )
++                    .map_err(unavailable)?;
++                    std::fs::write(
++                        "/proc/thread-self/attr/fscreate",
++                        "system_u:object_r:container_file_t:s0",
++                    )
++                    .map_err(unavailable)?;
++                    bind()
++                })
++                .map_err(unavailable)?
++                .join()
++                .map_err(|_| {
++                    SharedSupervisorError::Internal("control socket thread panicked".into())
++                })?
++        })
++    }
+ }
+
+@@ -264,6 +308,5 @@
+             // Bind the new endpoint before placement so any existing live
+             // endpoint for this sandbox stays intact if placement fails.
+-            let staged =
+-                StagedControlProxy::bind(endpoint, self.runtime_address.clone(), route.clone())?;
++            let staged = self.bind_control_proxy(endpoint, route.clone())?;
+
+             if let Err(error) = launch_with_readiness(

@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Install the OpenShell RPM
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+
+    - name: Check that SELinux enforces the shared supervisor socket policy
+      ansible.builtin.command:
+        argv: [getenforce]
+      register: selinux
+      changed_when: false
+      failed_when: selinux.rc != 0 or selinux.stdout != "Enforcing"
+
+    - name: Copy the package
+      ansible.builtin.copy:
+        src: "{{ openshell_rpm }}"
+        dest: /var/tmp/openshell.rpm
+        mode: "0644"
+
+    - name: Install the package
+      become: true
+      ansible.builtin.dnf:
+        name: /var/tmp/openshell.rpm
+        disable_gpg_check: true
+
+    - name: Check that openshelld is disabled and inactive on install
+      ansible.builtin.command:
+        argv: [systemctl, --user, show, openshelld.service, -p, UnitFileState, -p, ActiveState]
+      register: unit
+      changed_when: false
+      failed_when: unit.rc != 0 or unit.stdout_lines | sort != ['ActiveState=inactive', 'UnitFileState=disabled']
+
+    - name: Keep the user's services running without a login session
+      become: true
+      ansible.builtin.command:
+        argv: [loginctl, enable-linger, tmachine]
+        creates: /var/lib/systemd/linger/tmachine
+
+    - name: Start openshelld
+      ansible.builtin.systemd_service:
+        name: openshelld.service
+        scope: user
+        enabled: true
+        state: started
+
+    - name: Wait for the gateway
+      ansible.builtin.wait_for:
+        port: 17670
+        timeout: 60
+
+    - name: Check that starting the service did not register a gateway
+      ansible.builtin.command:
+        argv: [openshell, gateway, list, -o, json]
+      register: gateways
+      changed_when: false
+      failed_when: gateways.rc != 0 or gateways.stdout != "[]"
+
+    - name: Register the gateway
+      ansible.builtin.command:
+        argv: [openshell, gateway, add, "https://127.0.0.1:17670", --local, --name, openshell]
+      changed_when: true
