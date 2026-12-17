@@ -93,6 +93,39 @@ jobs:
           bin/openshell-prover --version
           bin/openshelld --help >/dev/null
 
+      # Homebrew is preinstalled on the runner. The formula's URL points at the
+      # release, which does not exist yet, so use the tarball built above.
+      - name: Install the formula with Homebrew and run its tests
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_ANALYTICS: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          tarball=(artifacts/openshell-*-aarch64-apple-darwin.tar.gz)
+          tap=nvidia/openshell
+          brew tap-new --no-git "$tap"
+          formula="$(brew --repository "$tap")/Formula/openshell.rb"
+          sed -E "s|^  url \".*\"|  url \"file://$PWD/${tarball[0]}\"|" artifacts/openshell.rb >"$formula"
+          grep -n '^  url' "$formula"
+
+          brew install --formula "$tap/openshell"
+          brew test "$tap/openshell"
+          openshell --version
+          openshell-prover --version
+          codesign -d --entitlements - "$(brew --prefix)/bin/openshelld" 2>&1 | grep -q com.apple.security.hypervisor
+          test -f "$(brew --prefix)/share/bash-completion/completions/openshell"
+
+          # The formula must refuse to install next to Homebrew's own openshell.
+          brew uninstall --formula "$tap/openshell"
+          brew install --formula homebrew/core/openshell
+          if brew install --formula "$tap/openshell" >conflict.log 2>&1; then
+            cat conflict.log
+            echo "ERROR: the formula installed next to Homebrew's openshell" >&2
+            exit 1
+          fi
+          cat conflict.log
+          grep -qi conflict conflict.log
+
       - name: Upload the tarball
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
