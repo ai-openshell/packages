@@ -23,7 +23,12 @@
         };
         macos = pkgs.callPackage ./tarball.nix {
           inherit openshelld;
+          entitlements = "${inputs.desktop}/crates/openshell-driver-vm/entitlements.plist";
           runtimeArtifacts = self'.packages.openshell-runtime-artifacts;
+          version = versions.desktop;
+        };
+        macos-formula = pkgs.callPackage ./formula.nix {
+          tarball = macos;
           version = versions.desktop;
         };
       };
