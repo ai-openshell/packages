@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# The Homebrew formula replaces @libexec@ with the formula's libexec directory.
+[openshell]
+version = 2
+
+[openshell.drivers.docker]
+sandbox_runtime_path = "@libexec@/openshell-sandbox"
+
+[openshell.drivers.podman]
+sandbox_runtime_path = "@libexec@/openshell-sandbox"
+
+[openshell.drivers.vm]
+sandbox_runtime_path = "@libexec@/openshell-sandbox"
+kernel_path = "@libexec@/vm-kernel"
