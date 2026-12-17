@@ -8,18 +8,16 @@ or microVMs.
 
 ## Install OpenShell
 
-On Fedora, [build and install the RPM](#build-and-install-the-rpm).
-
-On amd64 and arm64 Linux systems with APT, Bash and curl, the installer
-uses `dpkg` to select the package for your architecture.
-Run this command **as root** to install the latest stable release.
+On Debian or Ubuntu with APT, or Fedora with DNF, run this command
+**as root** to install the latest stable release. The installer requires
+Bash and curl and selects the amd64 or arm64 package for your system.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ai-openshell/packages/main/install.sh | bash
 ```
 
 If the GitHub CLI (`gh`) is installed, the installer checks the package's
-SHA-256 digest against GitHub before running APT. Make sure `gh` is
+SHA-256 digest against GitHub before running APT or DNF. Make sure `gh` is
 authenticated as root. If the check fails, installation stops. Without
 `gh`, the installer skips this check.
 
