@@ -6,7 +6,8 @@
 # mounted at the same path on the host, because the host's Podman bind-mounts
 # them into sandboxes. The label lets the container use the Podman socket under
 # SELinux. A Quadlet user service, with lingering enabled, brings the gateway
-# back when the guest boots for the test.
+# back when the guest boots for the test. Podman loads the image under the
+# docker.io/library name, so the unit refers to it that way.
 - name: Run the gateway image with rootless Podman
   hosts: all
   gather_facts: false
@@ -76,7 +77,7 @@
           Description=OpenShell gateway
 
           [Container]
-          Image=localhost/{{ image }}
+          Image=docker.io/library/{{ image }}
           ContainerName=openshell-gateway
           UserNS=keep-id:uid={{ ids.stdout.split()[0] }},gid={{ ids.stdout.split()[1] }}
           SecurityLabelType=container_runtime_t
@@ -95,28 +96,11 @@
           WantedBy=default.target
 
     - name: Start the gateway
-      block:
-        - name: Start the user service
-          ansible.builtin.systemd_service:
-            name: openshell-gateway.service
-            scope: user
-            daemon_reload: true
-            state: started
-      rescue:
-        - name: Collect the service status and journal
-          become: true
-          ansible.builtin.shell: |
-            podman --version
-            systemctl --user --machine=tmachine@ status openshell-gateway.service --no-pager
-            journalctl --no-pager --lines=80 _UID={{ ids.stdout.split()[0] }}
-            /usr/lib/systemd/system-generators/podman-user-generator --user --dryrun || /usr/libexec/podman/quadlet --user --dryrun
-          register: diagnostics
-          failed_when: false
-          changed_when: false
-
-        - name: Show the diagnostics
-          ansible.builtin.fail:
-            msg: "{{ diagnostics.stdout_lines + diagnostics.stderr_lines }}"
+      ansible.builtin.systemd_service:
+        name: openshell-gateway.service
+        scope: user
+        daemon_reload: true
+        state: started
 
     - name: Wait for the gateway
       ansible.builtin.wait_for:
