@@ -62,5 +62,7 @@ rustPlatform.buildRustPackage {
   # The VM driver embeds the compressed supervisor and umoci.
   env.OPENSHELL_VM_RUNTIME_COMPRESSED_DIR = runtimeArtifacts.embed;
   env.OPENSHELL_IMAGE_TAG = openshellVersion;
+  # The gateway reports this as its version, as in the Debian build.
+  env.OPENSHELL_GIT_VERSION = openshellVersion;
   doCheck = false;
 }

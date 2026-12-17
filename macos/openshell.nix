@@ -36,6 +36,11 @@ rustPlatform.buildRustPackage {
     "--bin"
     binName
   ];
+  # The workspace version is a 0.0.0 placeholder that core's release builds
+  # replace. The prover reports it as its version.
+  postPatch = ''
+    sed -E -i '/^\[workspace\.package\]/,/^\[/{s/^version[[:space:]]*=[[:space:]]*".*"/version = "${openshellVersion}"/}' Cargo.toml
+  '';
   env.OPENSHELL_GIT_VERSION = openshellVersion;
   # Use the system libiconv so the binary has no /nix/store references.
   preFixup = ''
