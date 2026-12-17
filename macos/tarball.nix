@@ -6,6 +6,7 @@
 {
   entitlements,
   gnutar,
+  openshell,
   openshelld,
   runCommand,
   runtimeArtifacts,
@@ -17,7 +18,7 @@ in
 runCommand "${name}.tar.gz" { nativeBuildInputs = [ gnutar ]; } ''
   root=${name}
   mkdir -p $root/bin $root/libexec $root/etc $root/share
-  cp ${openshelld}/bin/openshelld $root/bin/
+  cp ${openshell}/bin/openshell ${openshelld}/bin/openshelld $root/bin/
   cp ${runtimeArtifacts}/openshell-sandbox ${runtimeArtifacts}/vm-kernel $root/libexec/
   cp ${./gateway.toml} $root/etc/gateway.toml
   cp ${entitlements} $root/share/entitlements.plist

@@ -13,7 +13,7 @@ class Openshell < Formula
   depends_on arch: :arm64
 
   def install
-    bin.install "bin/openshelld"
+    bin.install "bin/openshell", "bin/openshelld"
     libexec.install "libexec/openshell-sandbox", "libexec/vm-kernel"
     pkgshare.install "share/entitlements.plist"
 
@@ -52,8 +52,10 @@ class Openshell < Formula
 
   def caveats
     <<~EOS
-      Start the local gateway with:
+      Start the local gateway and register it with the CLI:
         brew services start openshell
+        openshell gateway add https://127.0.0.1:17670 --local --name openshell
+        openshell status
 
       To override the sandbox driver, add files under
       ~/.config/openshell/gateway.d/*.toml and restart the service.
@@ -61,6 +63,7 @@ class Openshell < Formula
   end
 
   test do
+    assert_match "openshell ", shell_output("#{bin}/openshell --version")
     assert_match "OpenShell", shell_output("#{bin}/openshelld --help")
   end
 end

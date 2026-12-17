@@ -14,6 +14,11 @@
     in
     {
       packages = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin rec {
+        openshell = pkgs.callPackage ./openshell.nix {
+          inherit rustPlatform;
+          src = inputs.openshell;
+          openshellVersion = versions.openshell;
+        };
         openshelld = pkgs.callPackage ./openshelld.nix {
           inherit rustPlatform;
           src = inputs.desktop;
@@ -22,7 +27,7 @@
           runtimeArtifacts = self'.packages.openshell-runtime-artifacts;
         };
         macos = pkgs.callPackage ./tarball.nix {
-          inherit openshelld;
+          inherit openshell openshelld;
           entitlements = "${inputs.desktop}/crates/openshell-driver-vm/entitlements.plist";
           runtimeArtifacts = self'.packages.openshell-runtime-artifacts;
           version = versions.desktop;
