@@ -89,6 +89,51 @@ socket and set `compute_driver = "docker"` in the same drop-in.
 Restart a running gateway with `systemctl --user restart openshelld` after
 changing the configuration.
 
+## Run the gateway as a container
+
+The gateway image runs `openshelld` with the Docker and Podman drivers. It
+does not support the microVM driver. The image holds `openshell-sandbox`, so
+you do not need to download it. To use another binary, mount it over
+`/usr/lib/openshell/openshell-sandbox` or set `sandbox_runtime_path` in a
+drop-in file in `/etc/openshell/gateway.d`.
+
+The sandboxes run on the host's container engine, not inside the gateway
+container. The gateway talks to the engine's socket, and the engine bind-mounts
+two directories into the sandboxes. Mount each at the **same path** as on the
+host:
+
+- The data directory, which holds the certificates. Set `HOME` to it.
+- The runtime directory, which holds the shared supervisor state. Set
+  `XDG_RUNTIME_DIR` to it. The path must be at most 45 bytes, because Unix
+  socket paths have a length limit. With rootless Podman, use the user's own
+  runtime directory, such as `/run/user/1000`, which also holds the API socket.
+
+For example, with Docker:
+
+```sh
+data_dir="$HOME/.local/share/openshell-gateway"
+run_dir="/tmp/openshell-run-$(id -u)"
+mkdir -p "$data_dir" "$run_dir"
+
+docker run --rm --user "$(id -u)" -v "$data_dir:$data_dir" -e HOME="$data_dir" \
+  quay.io/ai-openshell/gateway:latest generate-certs --output-dir "$data_dir/tls"
+
+docker run -d --name openshell-gateway --user "$(id -u)" \
+  --group-add "$(stat -c %g /var/run/docker.sock)" \
+  -p 127.0.0.1:17670:8080 \
+  -v "$data_dir:$data_dir" -v "$run_dir:$run_dir" \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -e HOME="$data_dir" -e XDG_RUNTIME_DIR="$run_dir" \
+  -e OPENSHELL_COMPUTE_DRIVER=docker -e OPENSHELL_LOCAL_TLS_DIR="$data_dir/tls" \
+  quay.io/ai-openshell/gateway:latest
+```
+
+Without the runtime directory mount, the Docker driver cannot share the
+supervisor state with the sandboxes and the gateway exits at startup.
+
+The integration tests run these flows with Docker and rootless Podman. Build
+the image with `nix run .#image`, which needs Docker.
+
 ## Upgrading from openshell-gateway
 
 If you used the old gateway, run the migration once from your own session

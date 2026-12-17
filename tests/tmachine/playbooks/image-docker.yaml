@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# Runs the gateway image with Docker, as the documented flow does: the data
+# directory and the shared supervisor state directory are mounted at the same
+# path on the host, because the host's Docker daemon bind-mounts them into
+# sandboxes. The runtime directory path stays short: the state root under it
+# has a 50-byte limit and falls back to /tmp beyond that.
+- name: Run the gateway image with Docker
+  hosts: all
+  gather_facts: false
+  vars:
+    image: openshell-gateway:test
+    data_dir: /home/tmachine/.local/share/openshell-gateway
+    runtime_dir: /home/tmachine/run
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+
+    - name: Copy the image
+      ansible.builtin.copy:
+        src: "{{ gateway_image }}"
+        dest: /var/tmp/gateway-image.tar
+        mode: "0644"
+
+    - name: Load the image
+      ansible.builtin.command:
+        argv: [docker, load, --input, /var/tmp/gateway-image.tar]
+      changed_when: true
+
+    - name: Look up the user and the Docker socket group
+      ansible.builtin.shell: echo "$(id -u):$(id -g) $(stat -c %g /var/run/docker.sock)"
+      register: ids
+      changed_when: false
+
+    - name: Create the data and runtime directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0700"
+      loop:
+        - "{{ data_dir }}"
+        - "{{ runtime_dir }}"
+
+    - name: Generate the certificates
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --rm
+          - --user={{ ids.stdout.split()[0] }}
+          - --volume={{ data_dir }}:{{ data_dir }}
+          - --env=HOME={{ data_dir }}
+          - "{{ image }}"
+          - generate-certs
+          - --output-dir={{ data_dir }}/tls
+      changed_when: true
+
+    - name: Start the gateway
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --detach
+          - --name=openshell-gateway
+          - --user={{ ids.stdout.split()[0] }}
+          - --group-add={{ ids.stdout.split()[1] }}
+          - --publish=127.0.0.1:17670:8080
+          - --volume={{ data_dir }}:{{ data_dir }}
+          - --volume={{ runtime_dir }}:{{ runtime_dir }}
+          - --volume=/var/run/docker.sock:/var/run/docker.sock
+          - --env=HOME={{ data_dir }}
+          - --env=XDG_RUNTIME_DIR={{ runtime_dir }}
+          - --env=OPENSHELL_COMPUTE_DRIVER=docker
+          - --env=OPENSHELL_LOCAL_TLS_DIR={{ data_dir }}/tls
+          - "{{ image }}"
+      changed_when: true
+
+    - name: Wait for the gateway
+      ansible.builtin.wait_for:
+        port: 17670
+        timeout: 60
+
+    - name: Register the gateway
+      ansible.builtin.command:
+        argv: [openshell, gateway, add, "https://127.0.0.1:17670", --local, --name, openshell]
+      environment:
+        OPENSHELL_LOCAL_TLS_DIR: "{{ data_dir }}/tls"
+      changed_when: true

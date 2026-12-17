@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# Runs the gateway image with rootless Podman, as the documented flow does. The
+# user's runtime directory holds both the Podman API socket and the shared
+# supervisor state, and the data directory holds the certificates. Both are
+# mounted at the same path on the host, because the host's Podman bind-mounts
+# them into sandboxes. The label lets the container use the Podman socket under
+# SELinux.
+- name: Run the gateway image with rootless Podman
+  hosts: all
+  gather_facts: false
+  vars:
+    image: openshell-gateway:test
+    data_dir: /home/tmachine/.local/share/openshell-gateway
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+
+    - name: Copy the image
+      ansible.builtin.copy:
+        src: "{{ gateway_image }}"
+        dest: /var/tmp/gateway-image.tar
+        mode: "0644"
+
+    - name: Load the image
+      ansible.builtin.command:
+        argv: [podman, load, --input, /var/tmp/gateway-image.tar]
+      changed_when: true
+
+    - name: Look up the user
+      ansible.builtin.shell: echo "$(id -u) $(id -g)"
+      register: ids
+      changed_when: false
+
+    - name: Create the data directory
+      ansible.builtin.file:
+        path: "{{ data_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Generate the certificates
+      ansible.builtin.command:
+        argv:
+          - podman
+          - run
+          - --rm
+          - --userns=keep-id:uid={{ ids.stdout.split()[0] }},gid={{ ids.stdout.split()[1] }}
+          - --security-opt=label=type:container_runtime_t
+          - --volume={{ data_dir }}:{{ data_dir }}
+          - --env=HOME={{ data_dir }}
+          - "{{ image }}"
+          - generate-certs
+          - --output-dir={{ data_dir }}/tls
+      changed_when: true
+
+    - name: Start the gateway
+      ansible.builtin.command:
+        argv:
+          - podman
+          - run
+          - --detach
+          - --name=openshell-gateway
+          - --userns=keep-id:uid={{ ids.stdout.split()[0] }},gid={{ ids.stdout.split()[1] }}
+          - --security-opt=label=type:container_runtime_t
+          - --publish=127.0.0.1:17670:8080
+          - --volume={{ data_dir }}:{{ data_dir }}
+          - --volume=/run/user/{{ ids.stdout.split()[0] }}:/run/user/{{ ids.stdout.split()[0] }}
+          - --env=HOME={{ data_dir }}
+          - --env=XDG_RUNTIME_DIR=/run/user/{{ ids.stdout.split()[0] }}
+          - --env=OPENSHELL_COMPUTE_DRIVER=podman
+          - --env=OPENSHELL_LOCAL_TLS_DIR={{ data_dir }}/tls
+          - "{{ image }}"
+      changed_when: true
+
+    - name: Wait for the gateway
+      ansible.builtin.wait_for:
+        port: 17670
+        timeout: 60
+
+    - name: Register the gateway
+      ansible.builtin.command:
+        argv: [openshell, gateway, add, "https://127.0.0.1:17670", --local, --name, openshell]
+      environment:
+        OPENSHELL_LOCAL_TLS_DIR: "{{ data_dir }}/tls"
+      changed_when: true
