@@ -13,7 +13,7 @@ class Openshell < Formula
   depends_on arch: :arm64
 
   def install
-    bin.install "bin/openshell", "bin/openshelld"
+    bin.install "bin/openshell", "bin/openshell-prover", "bin/openshelld"
     libexec.install "libexec/openshell-sandbox", "libexec/vm-kernel"
     pkgshare.install "share/entitlements.plist"
 
@@ -64,6 +64,7 @@ class Openshell < Formula
 
   test do
     assert_match "openshell ", shell_output("#{bin}/openshell --version")
+    assert_match "openshell-prover ", shell_output("#{bin}/openshell-prover --version")
     assert_match "OpenShell", shell_output("#{bin}/openshelld --help")
   end
 end
