@@ -17,9 +17,32 @@
       changed_when: false
 
     - name: Create a sandbox
-      ansible.builtin.command:
-        argv: [openshell, sandbox, create, --name, smoke, --detach]
-      changed_when: true
+      block:
+        - name: Create the sandbox
+          ansible.builtin.command:
+            argv: [openshell, sandbox, create, --name, smoke, --detach]
+          changed_when: true
+      rescue:
+        - name: Collect the engine and SELinux state
+          when: container_engine is defined
+          become: true
+          ansible.builtin.shell: |
+            echo "--- selinux: $(getenforce 2>&1)"
+            echo "--- containers"
+            {{ container_engine }} ps --all 2>&1 || true
+            echo "--- state directory labels"
+            ls -laZ /run/user/*/os-s* /tmp/os-s-* 2>&1 | head -30 || true
+            echo "--- recent denials"
+            ausearch -m avc,user_avc -ts recent 2>&1 | tail -30 || true
+            echo "--- gateway log"
+            {{ container_engine }} logs --tail 60 openshell-gateway 2>&1 || true
+          register: diagnostics
+          failed_when: false
+          changed_when: false
+
+        - name: Fail with the diagnostics
+          ansible.builtin.fail:
+            msg: "{{ (diagnostics.stdout_lines | default([])) + (diagnostics.stderr_lines | default([])) }}"
 
     - name: Run a command in the sandbox
       ansible.builtin.command:
