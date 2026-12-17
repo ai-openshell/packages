@@ -53,6 +53,12 @@ root. The installer downloads the release's Homebrew formula into a local
 gateway with `brew services` and registers it with the CLI. `VERSION`
 and `CHANNEL` work as on Linux. Intel Macs are not supported.
 
+Homebrew's own `openshell` formula builds core's gateway from source and
+installs the same `openshell` and `openshell-prover` binaries, so the two
+conflict. If it is installed, the installer stops and asks you to run
+`brew uninstall openshell` first. This formula's tap-qualified name is
+`nvidia/openshell/openshell`.
+
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ai-openshell/packages/main/install.sh | bash
 ```

@@ -107,7 +107,15 @@ install_brew() (
     mkdir -p "$(brew --repository "$tap")/Formula"
     install -m 0644 "$dir/openshell.rb" "$(brew --repository "$tap")/Formula/$formula.rb"
 
-    if brew list --formula "$formula" >/dev/null 2>&1; then
+    # Homebrew's own openshell has the same name and installs the same
+    # binaries, so tell the two apart by their full names.
+    installed=$(brew list --formula --full-name)
+    if grep -qx "$formula" <<<"$installed"; then
+        echo "Homebrew's own openshell formula is installed and conflicts with this one." >&2
+        echo "Remove it with 'brew uninstall $formula', then run this script again." >&2
+        exit 1
+    fi
+    if grep -qx "$tap/$formula" <<<"$installed"; then
         brew upgrade --formula "$tap/$formula"
     else
         brew install --formula "$tap/$formula"
