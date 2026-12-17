@@ -8,18 +8,16 @@ or microVMs.
 
 ## Install OpenShell
 
-On Fedora, [build and install the RPM](#build-and-install-the-rpm).
-
-On amd64 and arm64 Linux systems with APT, Bash and curl, the installer
-uses `dpkg` to select the package for your architecture.
-Run this command **as root** to install the latest stable release.
+On Debian or Ubuntu with APT, or Fedora with DNF, run this command
+**as root** to install the latest stable release. The installer requires
+Bash and curl and selects the amd64 or arm64 package for your system.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ai-openshell/packages/main/install.sh | bash
 ```
 
 If the GitHub CLI (`gh`) is installed, the installer checks the package's
-SHA-256 digest against GitHub before running APT. Make sure `gh` is
+SHA-256 digest against GitHub before running APT or DNF. Make sure `gh` is
 authenticated as root. If the check fails, installation stops. Without
 `gh`, the installer skips this check.
 
@@ -156,6 +154,18 @@ sudo dnf install ./artifacts/openshell.rpm
 On first use, [start the local gateway](#start-the-local-gateway).
 If you're upgrading from `openshell-gateway`, follow the
 [migration instructions](#upgrading-from-openshell-gateway).
+
+### Publish packages
+
+When the pinned Desktop version changes on `main`, the Packages workflow
+publishes the amd64 and arm64 Debian packages and RPMs in one GitHub
+release. Both architectures build on native runners. The amd64 packages
+must pass the Docker, rootless Podman and microVM tests on Ubuntu and
+Fedora before publication.
+
+Stable releases use a version tag such as `v0.1.14`. Prereleases share the
+`prereleases` tag. To publish manually, run the Packages workflow on
+`main` with `publish` enabled. Rerunning an existing job skips publication.
 
 ### Update the sources
 

@@ -1,0 +1,185 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: Packages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested Debian and Fedora packages from main
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build ${{ matrix.format }} (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+        format: [deb, rpm]
+    runs-on: openshell-ci-${{ matrix.arch }}
+    timeout-minutes: 60
+    env:
+      NIX_CONFIG: accept-flake-config = true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the package
+        run: |
+          nix run .#${{ matrix.format }}
+          mv artifacts/openshell.${{ matrix.format }} artifacts/openshell_${{ matrix.arch }}.${{ matrix.format }}
+
+      - name: Upload the package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          path: artifacts/openshell_${{ matrix.arch }}.${{ matrix.format }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 5
+
+  test:
+    name: Integration (${{ matrix.guest }}, amd64)
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - guest: ubuntu
+            format: deb
+          - guest: fedora
+            format: rpm
+    runs-on: openshell-ci-amd64
+    timeout-minutes: 60
+    env:
+      NIX_CONFIG: accept-flake-config = true
+      GUEST: ${{ matrix.guest }}
+      FORMAT: ${{ matrix.format }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: openshell_amd64.${{ matrix.format }}
+          path: artifacts
+
+      - name: Prepare the package for tmachine
+        run: mv "artifacts/openshell_amd64.$FORMAT" "artifacts/openshell.$FORMAT"
+
+      - name: Compute the tmachine setup layer keys
+        id: layer-key
+        run: |
+          docker=$(nix run .#tmachine -- layer-key "$GUEST-docker")
+          podman=$(nix run .#tmachine -- layer-key "$GUEST-podman")
+          vm=$(nix run .#tmachine -- layer-key "$GUEST-vm")
+          echo "key=$docker-$podman-$vm" >>"$GITHUB_OUTPUT"
+
+      - name: Cache the tmachine setup layers
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/tmachine/disks/setup/*.qcow2
+          key: tmachine-${{ runner.os }}-${{ runner.arch }}-${{ steps.layer-key.outputs.key }}
+
+      - name: Install the package and run a Docker sandbox
+        run: nix run .#tmachine -- test "$GUEST-docker" "$FORMAT" smoke
+
+      - name: Install the package and run a rootless Podman sandbox
+        run: nix run .#tmachine -- test "$GUEST-podman" "$FORMAT" smoke-podman
+
+      - name: Install the package and run a microVM sandbox
+        run: nix run .#tmachine -- test "$GUEST-vm" "$FORMAT" smoke-vm
+
+  select:
+    name: Select release
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
+    runs-on: openshell-ci-amd64
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+    env:
+      NIX_CONFIG: accept-flake-config = true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '1' }}
+          persist-credentials: false
+
+      - name: Select a release for a version change or manual publication
+        id: release
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # Both packages use the same pinned Desktop version.
+          release=$(nix eval --json .#deb.release)
+          version=$(jq -er .version <<<"$release")
+          channel=$(jq -er .channel <<<"$release")
+
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            previous=$(nix eval --raw "git+file://$PWD?rev=$BEFORE#deb" \
+              --apply 'deb: deb.release.version or ""')
+            if [[ -z "$previous" || "$previous" == "$version" ]]; then
+              exit 0
+            fi
+          fi
+
+          tag="v$version"
+          if [[ "$channel" == prereleases ]]; then
+            tag=prereleases
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish the packages
+    needs: [select, test]
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1' && needs.select.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: openshell_*
+          merge-multiple: true
+
+      - name: Publish all four packages
+        uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
+        with:
+          name: OpenShell v${{ needs.select.outputs.version }}
+          tag_name: ${{ needs.select.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ needs.select.outputs.tag == 'prereleases' }}
+          overwrite_files: ${{ needs.select.outputs.tag == 'prereleases' }}
+          make_latest: ${{ needs.select.outputs.tag != 'prereleases' }}
+          generate_release_notes: ${{ needs.select.outputs.tag != 'prereleases' }}
+          files: |
+            openshell_amd64.deb
+            openshell_arm64.deb
+            openshell_amd64.rpm
+            openshell_arm64.rpm
+          fail_on_unmatched_files: true
+
+      # Updating an existing release leaves its Git tag in place.
+      - name: Advance the prereleases tag
+        if: needs.select.outputs.tag == 'prereleases'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/prereleases" \
+            -f sha="$GITHUB_SHA" --silent
