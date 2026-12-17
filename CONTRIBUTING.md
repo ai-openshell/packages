@@ -13,6 +13,7 @@ Linux with KVM.
 | `nix flake check` | Check formatting and the flake |
 | `nix run .#deb` | Build the Debian package into `artifacts/` |
 | `nix run .#rpm` | Build the RPM package into `artifacts/` |
+| `nix build .#macos .#macos-formula` | Build the macOS tarball and Homebrew formula (Apple silicon) |
 | `nix run .#update-runtime-artifacts` | Refresh the runtime artifact pins |
 | `nix run .#tmachine -- test <guest> <package> <test>` | Run an integration test |
 

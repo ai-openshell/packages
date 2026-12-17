@@ -42,6 +42,7 @@
         ./openshell-runtime-artifacts/flake-module.nix
         ./deb/flake-module.nix
         ./rpm/flake-module.nix
+        ./macos/flake-module.nix
         ./tests/tmachine/flake-module.nix
       ];
     };

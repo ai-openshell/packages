@@ -1,17 +1,18 @@
 # SPDX-License-Identifier: Apache-2.0
 {
   fetchurl,
+  guestSystem ? stdenv.hostPlatform.system,
   kernel,
   lib,
   openshellRev,
   openshellVersion,
-  pkgsStatic,
   runCommand,
   stdenv,
+  # A static build for the guest, which on macOS is a different system from the host.
+  umoci,
   zstd,
 }:
 let
-  inherit (stdenv.hostPlatform) system;
   pins = lib.importJSON ./pins.json;
   layers = lib.mapAttrs (
     image: sha256:
@@ -19,7 +20,7 @@ let
       url = "https://quay.io/v2/ai-openshell/${image}/blobs/sha256:${sha256}";
       inherit sha256;
     }
-  ) pins.layers.${system};
+  ) pins.layers.${guestSystem};
 in
 assert lib.assertMsg (
   pins.openshellRev == openshellRev
@@ -27,9 +28,7 @@ assert lib.assertMsg (
   && pins.kernelVersion == kernel.version
 ) "Run nix run .#update-runtime-artifacts to refresh the Quay layers for Desktop";
 # Keep the static guest binary aligned with Desktop's openshell-driver-vm/runtime/pins.env.
-assert lib.assertMsg (
-  pkgsStatic.umoci.version == "0.6.0"
-) "Check Desktop's umoci pin before updating";
+assert lib.assertMsg (umoci.version == "0.6.0") "Check Desktop's umoci pin before updating";
 runCommand "openshell-runtime-artifacts"
   {
     outputs = [
@@ -44,5 +43,5 @@ runCommand "openshell-runtime-artifacts"
     tar -xOzf ${layers.sandbox-kernel} ./${kernel.target} >$out/vm-kernel
     tar -xzf ${layers.sandbox} -C "$out" openshell-sandbox
     tar -xOzf ${layers.supervisor} openshell-supervisor | zstd -q >$embed/openshell-supervisor.zst
-    zstd -qc ${pkgsStatic.umoci}/bin/umoci >$embed/umoci.zst
+    zstd -qc ${umoci}/bin/umoci >$embed/umoci.zst
   ''

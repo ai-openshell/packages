@@ -2,9 +2,9 @@
 
 # OpenShell packages
 
-The OpenShell Debian and RPM packages install the `openshell` CLI and the
-`openshelld` gateway. You can run sandboxes locally with Docker, Podman
-or microVMs.
+The OpenShell Debian and RPM packages and the macOS Homebrew formula install
+the `openshell` CLI and the `openshelld` gateway. You can run sandboxes
+locally with Docker, Podman or microVMs.
 
 ## Install OpenShell
 
@@ -44,7 +44,40 @@ curl -fsSL https://raw.githubusercontent.com/ai-openshell/packages/main/install.
 `VERSION` takes precedence over `CHANNEL`. Leave both unset for the latest
 stable release.
 
+### Install on macOS
+
+On a Mac with Apple silicon and [Homebrew](https://brew.sh), run the same
+command **as your normal user**, not as root: Homebrew refuses to run as
+root. The installer downloads the release's Homebrew formula into a local
+`nvidia/openshell` tap, installs or upgrades `openshell`, starts the
+gateway with `brew services` and registers it with the CLI. `VERSION`
+and `CHANNEL` work as on Linux. Intel Macs are not supported.
+
+Homebrew's own `openshell` formula builds core's gateway from source and
+installs the same `openshell` and `openshell-prover` binaries, so the two
+conflict. If it is installed, the installer stops and asks you to run
+`brew uninstall openshell` first. This formula's tap-qualified name is
+`nvidia/openshell/openshell`.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ai-openshell/packages/main/install.sh | bash
+```
+
+Check that the CLI can reach the gateway.
+
+```sh
+openshell status
+```
+
+The service runs `openshelld` as a launchd agent. Restart it with
+`brew services restart openshell`. Its logs are in
+`$(brew --prefix)/var/log/openshell`. The VM driver needs the Hypervisor
+entitlement, which the formula applies to `openshelld` when it installs.
+
 ## Start the local gateway
+
+On macOS, the installer has already started and registered the gateway.
+The rest of this section is for Linux.
 
 Return to your **regular user session**. If you use rootless Podman on
 Fedora, enable the user socket before starting the gateway.
@@ -88,6 +121,28 @@ socket and set `compute_driver = "docker"` in the same drop-in.
 
 Restart a running gateway with `systemctl --user restart openshelld` after
 changing the configuration.
+
+On macOS, the same drop-in directory applies. The formula provides the VM
+kernel and sandbox executable paths in `$(brew --prefix)/etc/openshell/gateway.toml`
+and supports Docker and the VM driver. To select a driver, create
+`~/.config/openshell/gateway.d/10-driver.toml` with the settings above,
+then restart the service with `brew services restart openshell`. Environment
+variables go in `~/.config/openshell/gateway.env`.
+
+## Uninstall OpenShell
+
+On Debian or Ubuntu, run `sudo apt remove openshell`. On Fedora, run
+`sudo dnf remove openshell`. On macOS, run the following commands as your
+normal user.
+
+```sh
+brew services stop openshell
+brew uninstall openshell
+```
+
+Your sandboxes, certificates and gateway database stay in
+`~/.local/state/openshell` (or `$XDG_STATE_HOME/openshell`), and your
+configuration in `~/.config/openshell`. Remove them to delete that data.
 
 ## Upgrading from openshell-gateway
 
@@ -155,6 +210,30 @@ On first use, [start the local gateway](#start-the-local-gateway).
 If you're upgrading from `openshell-gateway`, follow the
 [migration instructions](#upgrading-from-openshell-gateway).
 
+### Build the macOS tarball and formula
+
+On an Apple silicon Mac with Nix, build the release tarball and the Homebrew
+formula that installs it.
+
+```sh
+nix build .#macos .#macos-formula
+```
+
+The tarball holds `openshell`, `openshell-prover`, `openshelld`, the guest
+kernel and the sandbox executable. It is built from the same pinned Desktop and OpenShell sources as
+the other packages, with Z3 linked statically and no references to the Nix
+store. The formula's URL points at the matching GitHub release and its
+checksum comes from the tarball. CI attaches both to the release, but does not
+publish the formula to a tap.
+
+GitHub's macOS runners cannot start a VM, so CI only checks the binaries.
+To test a sandbox, extract the tarball, sign `openshelld` with
+`share/entitlements.plist` using `codesign --force -s -`, fill in the
+`@libexec@` placeholder in `etc/gateway.toml` and start the gateway on a
+spare port. Override `XDG_STATE_HOME`, `XDG_CACHE_HOME` and `XDG_CONFIG_HOME`,
+not only `HOME`: the gateway uses them, and without them a test gateway shares
+state with your own.
+
 ### Update the sources
 
 Desktop pins the OpenShell source. To update both, change the Desktop
@@ -173,7 +252,8 @@ Apple silicon Macs.
 
 ### Runtime artifacts
 
-On Linux, `nix build '.#openshell-runtime-artifacts^*'` builds both outputs.
+`nix build '.#openshell-runtime-artifacts^*'` builds both outputs. On a
+Mac it builds the aarch64 Linux guest artifacts, with `umoci` cross-built.
 The default output contains the sandbox executable for all three drivers
 and the VM kernel. The `embed` output contains the compressed supervisor
 and static `umoci` that Cargo embeds in the VM driver.
