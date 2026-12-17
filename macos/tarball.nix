@@ -4,6 +4,7 @@
 # openshelld with the Hypervisor entitlement and fills in the paths in
 # gateway.toml, because Homebrew chooses where the files go.
 {
+  entitlements,
   gnutar,
   openshelld,
   runCommand,
@@ -15,9 +16,10 @@ let
 in
 runCommand "${name}.tar.gz" { nativeBuildInputs = [ gnutar ]; } ''
   root=${name}
-  mkdir -p $root/bin $root/libexec $root/etc
+  mkdir -p $root/bin $root/libexec $root/etc $root/share
   cp ${openshelld}/bin/openshelld $root/bin/
   cp ${runtimeArtifacts}/openshell-sandbox ${runtimeArtifacts}/vm-kernel $root/libexec/
   cp ${./gateway.toml} $root/etc/gateway.toml
+  cp ${entitlements} $root/share/entitlements.plist
   tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@1 -czf $out $root
 ''
