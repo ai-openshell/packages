@@ -5,7 +5,8 @@
 # supervisor state, and the data directory holds the certificates. Both are
 # mounted at the same path on the host, because the host's Podman bind-mounts
 # them into sandboxes. The label lets the container use the Podman socket under
-# SELinux. A Quadlet user service, with lingering enabled, brings the gateway
+# SELinux. Podman's supervisor containers call back to 127.0.0.1 on the
+# gateway's in-container port, so the host port matches it. A Quadlet user service, with lingering enabled, brings the gateway
 # back when the guest boots for the test. Podman loads the image under the
 # docker.io/library name, so the unit refers to it that way.
 - name: Run the gateway image with rootless Podman
@@ -81,7 +82,7 @@
           ContainerName=openshell-gateway
           UserNS=keep-id:uid={{ ids.stdout.split()[0] }},gid={{ ids.stdout.split()[1] }}
           SecurityLabelType=container_runtime_t
-          PublishPort=127.0.0.1:17670:8080
+          PublishPort=127.0.0.1:8080:8080
           Volume={{ data_dir }}:{{ data_dir }}
           Volume=/run/user/{{ ids.stdout.split()[0] }}:/run/user/{{ ids.stdout.split()[0] }}
           Environment=HOME={{ data_dir }}
@@ -104,12 +105,12 @@
 
     - name: Wait for the gateway
       ansible.builtin.wait_for:
-        port: 17670
+        port: 8080
         timeout: 60
 
     - name: Register the gateway
       ansible.builtin.command:
-        argv: [openshell, gateway, add, "https://127.0.0.1:17670", --local, --name, openshell]
+        argv: [openshell, gateway, add, "https://127.0.0.1:8080", --local, --name, openshell]
       environment:
         OPENSHELL_LOCAL_TLS_DIR: "{{ data_dir }}/tls"
       changed_when: true

@@ -131,6 +131,12 @@ docker run -d --name openshell-gateway --user "$(id -u)" \
 Without the runtime directory mount, the Docker driver cannot share the
 supervisor state with the sandboxes and the gateway exits at startup.
 
+With Podman, the supervisor containers call back to `127.0.0.1` on the
+gateway's in-container port, so publish the same port number on the host
+(`-p 127.0.0.1:8080:8080`). On SELinux hosts, also add
+`--security-opt label=type:container_runtime_t` so the container can read the
+data directory and use the Podman socket.
+
 The integration tests run these flows with Docker and rootless Podman. Build
 the image with `nix run .#image`, which needs Docker.
 
