@@ -3,7 +3,8 @@
 # Runs the gateway image with Docker, as the documented flow does: the data
 # directory and the shared supervisor state directory are mounted at the same
 # path on the host, because the host's Docker daemon bind-mounts them into
-# sandboxes. The runtime directory path stays short: the state root under it
+# sandboxes. The restart policy brings the gateway back when the guest boots
+# for the test. The runtime directory path stays short: the state root under it
 # has a 50-byte limit and falls back to /tmp beyond that.
 - name: Run the gateway image with Docker
   hosts: all
@@ -61,6 +62,7 @@
           - docker
           - run
           - --detach
+          - --restart=always
           - --name=openshell-gateway
           - --user={{ ids.stdout.split()[0] }}
           - --group-add={{ ids.stdout.split()[1] }}
