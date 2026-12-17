@@ -6,6 +6,7 @@
 {
   callPackage,
   desktop,
+  lib,
   runtimeArtifacts,
   versions,
   writeShellApplication,
@@ -19,6 +20,16 @@ let
 in
 writeShellApplication {
   name = "build-deb";
+  passthru.release = {
+    version = versions.desktop;
+    channel =
+      if lib.hasInfix "-" versions.desktop then
+        "prereleases"
+      else if builtins.match "[0-9]+[.][0-9]+[.][0-9]+" versions.desktop != null then
+        "release"
+      else
+        throw "Unexpected Desktop version ${versions.desktop}";
+  };
   runtimeEnv.OPENSHELL_GIT_VERSION = versions.openshell;
   text = ''
     output=$(mkdir -p "''${1:-artifacts}" && cd "''${1:-artifacts}" && pwd)
