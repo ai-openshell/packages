@@ -12,11 +12,8 @@ ARG GATEWAY_BASE_IMAGE=gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55
 FROM ${BUILD_IMAGE} AS build
 
 ARG OPENSHELL_GIT_VERSION
-# Cargo runs one job per CPU unless this is set. Set it to fit a small build VM.
-ARG CARGO_BUILD_JOBS
 ENV DEBIAN_FRONTEND=noninteractive \
-    OPENSHELL_GIT_VERSION=${OPENSHELL_GIT_VERSION} \
-    CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}
+    OPENSHELL_GIT_VERSION=${OPENSHELL_GIT_VERSION}
 
 # Rust comes from backports: Debian 13's own is older than OpenShell needs.
 RUN echo 'deb http://deb.debian.org/debian trixie-backports main' \
@@ -30,10 +27,14 @@ WORKDIR /build
 COPY desktop desktop
 COPY openshell openshell
 
+# Cargo runs one job per CPU unless this is set. Set it to fit a small build VM.
+ARG CARGO_BUILD_JOBS
+
 # Z3 is built from source and linked statically. The VM driver, and with it the
 # embedded VM runtime, is left out.
 RUN --mount=type=cache,target=/root/.cargo/registry \
     cargo build --release --locked --manifest-path desktop/Cargo.toml \
+      ${CARGO_BUILD_JOBS:+--jobs "$CARGO_BUILD_JOBS"} \
       -p openshell-desktop --bin openshelld \
       --no-default-features \
       --features driver-docker,driver-podman,supervisor,openshell-server/vendored-z3
