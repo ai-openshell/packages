@@ -11,9 +11,10 @@
     { pkgs, system, ... }:
     let
       inherit (pkgs.stdenv.hostPlatform) isLinux;
-      # The updater only needs the shared Linux kernel version on macOS.
-      kernelSystem = if isLinux then system else "x86_64-linux";
-      kernel = inputs.desktop.packages.${kernelSystem}.vm-kernel;
+      # The guest is Linux. On Apple silicon it is aarch64, cross-built from macOS.
+      guestSystem = if isLinux then system else "aarch64-linux";
+      guestPkgs = if isLinux then pkgs else pkgs.pkgsCross.aarch64-multiplatform;
+      kernel = inputs.desktop.packages.${guestSystem}.vm-kernel;
       openshellRev = inputs.openshell.rev;
       openshellVersion = versions.openshell;
     in
@@ -26,9 +27,11 @@
             "$root/openshell-runtime-artifacts/pins.json"
         '';
       }
-      // lib.optionalAttrs isLinux {
+      // {
         openshell-runtime-artifacts = pkgs.callPackage ./. {
           inherit kernel openshellRev openshellVersion;
+          inherit guestSystem;
+          umoci = guestPkgs.pkgsStatic.umoci;
         };
       };
     };
