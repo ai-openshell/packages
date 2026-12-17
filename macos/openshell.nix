@@ -1,23 +1,29 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# The openshell CLI, built from the pinned OpenShell source.
+# A binary from the pinned OpenShell source: the openshell CLI by default, or
+# another package, such as the policy prover, which needs Z3.
 {
+  binName ? "openshell",
   cmake,
+  lib,
   libiconv,
   openshellVersion,
+  cargoPackage ? "openshell-cli",
   pkg-config,
   protobuf,
   rustPlatform,
   src,
+  z3 ? null,
 }:
 rustPlatform.buildRustPackage {
-  pname = "openshell";
+  pname = binName;
   version = openshellVersion;
   inherit src;
   cargoLock = {
     lockFile = "${src}/Cargo.lock";
     allowBuiltinFetchGit = true;
   };
+  buildInputs = lib.optional (z3 != null) z3;
   nativeBuildInputs = [
     cmake
     pkg-config
@@ -26,14 +32,14 @@ rustPlatform.buildRustPackage {
   ];
   cargoBuildFlags = [
     "--package"
-    "openshell-cli"
+    cargoPackage
     "--bin"
-    "openshell"
+    binName
   ];
   env.OPENSHELL_GIT_VERSION = openshellVersion;
   # Use the system libiconv so the binary has no /nix/store references.
   preFixup = ''
-    install_name_tool -change ${libiconv}/lib/libiconv.2.dylib /usr/lib/libiconv.2.dylib $out/bin/openshell
+    install_name_tool -change ${libiconv}/lib/libiconv.2.dylib /usr/lib/libiconv.2.dylib $out/bin/${binName}
   '';
   doCheck = false;
 }

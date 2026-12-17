@@ -213,8 +213,8 @@ formula that installs it.
 nix build .#macos .#macos-formula
 ```
 
-The tarball holds `openshell`, `openshelld`, the guest kernel and the sandbox
-executable. It is built from the same pinned Desktop and OpenShell sources as
+The tarball holds `openshell`, `openshell-prover`, `openshelld`, the guest
+kernel and the sandbox executable. It is built from the same pinned Desktop and OpenShell sources as
 the other packages, with Z3 linked statically and no references to the Nix
 store. The formula's URL points at the matching GitHub release and its
 checksum comes from the tarball. CI attaches both to the release, but does not

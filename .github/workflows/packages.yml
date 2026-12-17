@@ -79,7 +79,7 @@ jobs:
           mkdir extracted
           tar -xzf "${tarball[0]}" -C extracted
           cd extracted/openshell-*
-          for binary in bin/openshell bin/openshelld; do
+          for binary in bin/openshell bin/openshell-prover bin/openshelld; do
             otool -L "$binary" | tail -n +2 | tee linkage.txt
             if grep -q /nix/store linkage.txt; then
               echo "ERROR: $binary links against the Nix store" >&2
@@ -90,6 +90,7 @@ jobs:
           codesign --entitlements share/entitlements.plist --force -s - bin/openshelld
           codesign -d --entitlements - bin/openshelld 2>&1 | grep -q com.apple.security.hypervisor
           bin/openshell --version
+          bin/openshell-prover --version
           bin/openshelld --help >/dev/null
 
       - name: Upload the tarball

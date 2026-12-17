@@ -11,6 +11,7 @@
         cargo = toolchain;
         rustc = toolchain;
       };
+      z3Static = pkgs.callPackage ./z3-static.nix { };
     in
     {
       packages = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin rec {
@@ -19,15 +20,24 @@
           src = inputs.openshell;
           openshellVersion = versions.openshell;
         };
+        openshell-prover = pkgs.callPackage ./openshell.nix {
+          inherit rustPlatform;
+          src = inputs.openshell;
+          openshellVersion = versions.openshell;
+          cargoPackage = "openshell-prover-cli";
+          binName = "openshell-prover";
+          z3 = z3Static;
+        };
         openshelld = pkgs.callPackage ./openshelld.nix {
           inherit rustPlatform;
+          z3 = z3Static;
           src = inputs.desktop;
           openshell = inputs.openshell;
           openshellVersion = versions.openshell;
           runtimeArtifacts = self'.packages.openshell-runtime-artifacts;
         };
         macos = pkgs.callPackage ./tarball.nix {
-          inherit openshell openshelld;
+          inherit openshell openshell-prover openshelld;
           entitlements = "${inputs.desktop}/crates/openshell-driver-vm/entitlements.plist";
           runtimeArtifacts = self'.packages.openshell-runtime-artifacts;
           version = versions.desktop;

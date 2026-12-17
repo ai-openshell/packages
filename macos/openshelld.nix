@@ -13,14 +13,6 @@
   z3,
 }:
 let
-  # Core links Z3 statically so the binary has no native dependency.
-  z3Static = (z3.override { pythonBindings = false; }).overrideAttrs (old: {
-    cmakeFlags = (old.cmakeFlags or [ ]) ++ [
-      "-DZ3_BUILD_LIBZ3_SHARED=OFF"
-      "-DZ3_BUILD_PYTHON_BINDINGS=OFF"
-    ];
-  });
-
   lock = lib.importTOML "${src}/Cargo.lock";
   gitSource = "git+https://github.com/ai-openshell/openshell#";
   # Several OpenShell crates read files outside their own directory, such as
@@ -45,7 +37,7 @@ rustPlatform.buildRustPackage {
     protobuf
     rustPlatform.bindgenHook
   ];
-  buildInputs = [ z3Static ];
+  buildInputs = [ z3 ];
   buildNoDefaultFeatures = true;
   buildFeatures = [
     "defaults-without-telemetry"
