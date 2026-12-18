@@ -15,7 +15,7 @@
 +            SharedControlEndpoint::Unix(path) if path.starts_with(&self.socket_root)
 +        );
 +        let bind = || StagedControlProxy::bind(endpoint, self.runtime_address.clone(), route);
-+        if !container_socket || !std::path::Path::new("/sys/fs/selinux/enforce").exists() {
++        if !container_socket || !std::fs::read_to_string("/proc/thread-self/attr/current").is_ok_and(|label| label.matches(':').count() >= 3) {
 +            return bind();
 +        }
 +
