@@ -117,6 +117,42 @@
         openshell_rpm = "artifacts/openshell.rpm";
       };
     }
+    {
+      name = "image-docker";
+      use_galaxy = false;
+      playbooks = [
+        "${./playbooks/cli-deb.yaml}"
+        "${./playbooks/image-docker.yaml}"
+      ];
+      inputs = {
+        openshell_deb = "artifacts/openshell.deb";
+        gateway_image = "artifacts/gateway-image.tar";
+      };
+    }
+    {
+      name = "image-podman";
+      use_galaxy = false;
+      playbooks = [
+        "${./playbooks/cli-deb.yaml}"
+        "${./playbooks/image-podman.yaml}"
+      ];
+      inputs = {
+        openshell_deb = "artifacts/openshell.deb";
+        gateway_image = "artifacts/gateway-image.tar";
+      };
+    }
+    {
+      name = "image-podman-rpm";
+      use_galaxy = false;
+      playbooks = [
+        "${./playbooks/cli-rpm.yaml}"
+        "${./playbooks/image-podman.yaml}"
+      ];
+      inputs = {
+        openshell_rpm = "artifacts/openshell.rpm";
+        gateway_image = "artifacts/gateway-image.tar";
+      };
+    }
   ];
 
   testsuites = [

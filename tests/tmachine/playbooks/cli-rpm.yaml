@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# Installs the OpenShell RPM for its CLI. It does not start the package's
+# gateway, because the tests that use this run the gateway image.
+- name: Install the OpenShell CLI from the RPM
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+
+    - name: Copy the package
+      ansible.builtin.copy:
+        src: "{{ openshell_rpm }}"
+        dest: /var/tmp/openshell.rpm
+        mode: "0644"
+
+    - name: Install the package
+      become: true
+      ansible.builtin.dnf:
+        name: /var/tmp/openshell.rpm
+        disable_gpg_check: true
