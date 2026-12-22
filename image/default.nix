@@ -2,7 +2,7 @@
 #
 # Builds the gateway image for the host's architecture and loads it into the
 # local Docker daemon: `nix run .#image -- [tag]`. The tag is
-# `quay.io/ai-openshell/gateway:<Desktop version>` unless one is given.
+# `quay.io/ai-openshell/openshelld:<Desktop version>` unless one is given.
 {
   callPackage,
   desktop,
@@ -17,7 +17,7 @@ writeShellApplication {
   name = "build-image";
   runtimeEnv.OPENSHELL_GIT_VERSION = versions.openshell;
   text = ''
-    tag=''${1:-quay.io/ai-openshell/gateway:${versions.desktop}}
+    tag=''${1:-quay.io/ai-openshell/openshelld:${versions.desktop}}
     # The runner's Docker daemon shares the workspace but cannot see the Nix store.
     src=$(mktemp -d "$PWD/.image-src.XXXXXXXX")
     trap 'rm -rf -- "$src"' EXIT

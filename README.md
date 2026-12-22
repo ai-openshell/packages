@@ -91,8 +91,10 @@ changing the configuration.
 
 ## Run the gateway as a container
 
-The gateway image runs `openshelld` with the Docker and Podman drivers. It
-does not support the microVM driver. The image holds `openshell-sandbox`, so
+The `quay.io/ai-openshell/openshelld` image runs `openshelld` with the Docker and
+Podman drivers. It does not support the microVM driver. The `gateway` image
+from OpenShell is a different gateway, with the Kubernetes driver, and is the
+one the Helm chart installs. The image holds `openshell-sandbox`, so
 you do not need to download it. To use another binary, mount it over
 `/usr/lib/openshell/openshell-sandbox` or set `sandbox_runtime_path` in a
 drop-in file in `/etc/openshell/gateway.d`.
@@ -116,7 +118,7 @@ run_dir="/tmp/openshell-run-$(id -u)"
 mkdir -p "$data_dir" "$run_dir"
 
 docker run --rm --user "$(id -u)" -v "$data_dir:$data_dir" -e HOME="$data_dir" \
-  quay.io/ai-openshell/gateway:latest generate-certs --output-dir "$data_dir/tls"
+  quay.io/ai-openshell/openshelld:latest generate-certs --output-dir "$data_dir/tls"
 
 docker run -d --name openshell-gateway --user "$(id -u)" \
   --group-add "$(stat -c %g /var/run/docker.sock)" \
@@ -125,7 +127,7 @@ docker run -d --name openshell-gateway --user "$(id -u)" \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -e HOME="$data_dir" -e XDG_RUNTIME_DIR="$run_dir" \
   -e OPENSHELL_COMPUTE_DRIVER=docker -e OPENSHELL_LOCAL_TLS_DIR="$data_dir/tls" \
-  quay.io/ai-openshell/gateway:latest
+  quay.io/ai-openshell/openshelld:latest
 ```
 
 Without the runtime directory mount, the Docker driver cannot share the
