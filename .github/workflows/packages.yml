@@ -103,6 +103,90 @@ jobs:
       - name: Install the package and run a microVM sandbox
         run: nix run .#tmachine -- test "$GUEST-vm" "$FORMAT" smoke-vm
 
+  build-image:
+    name: Build the gateway image (amd64)
+    runs-on: openshell-ci-amd64
+    timeout-minutes: 90
+    env:
+      NIX_CONFIG: accept-flake-config = true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: |
+          nix run .#image -- openshell-gateway:test
+          mkdir -p artifacts
+          docker save --output artifacts/gateway-image.tar openshell-gateway:test
+
+      - name: Upload the image
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          path: artifacts/gateway-image.tar
+          archive: false
+          if-no-files-found: error
+          retention-days: 5
+
+  test-image:
+    name: Gateway image (${{ matrix.environment }}, amd64)
+    needs: [build, build-image]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - environment: ubuntu-docker
+            format: deb
+            installer: image-docker
+            suite: smoke
+          - environment: ubuntu-podman
+            format: deb
+            installer: image-podman
+            suite: smoke-podman
+          - environment: fedora-podman
+            format: rpm
+            installer: image-podman-rpm
+            suite: smoke-podman
+    runs-on: openshell-ci-amd64
+    timeout-minutes: 60
+    env:
+      NIX_CONFIG: accept-flake-config = true
+      ENVIRONMENT: ${{ matrix.environment }}
+      FORMAT: ${{ matrix.format }}
+      INSTALLER: ${{ matrix.installer }}
+      SUITE: ${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The package supplies the CLI. The tests start the gateway from the image.
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: openshell_amd64.${{ matrix.format }}
+          path: artifacts
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: gateway-image.tar
+          path: artifacts
+
+      - name: Prepare the package for tmachine
+        run: mv "artifacts/openshell_amd64.$FORMAT" "artifacts/openshell.$FORMAT"
+
+      - name: Compute the tmachine setup layer key
+        id: layer-key
+        run: echo "key=$(nix run .#tmachine -- layer-key "$ENVIRONMENT")" >>"$GITHUB_OUTPUT"
+
+      - name: Cache the tmachine setup layer
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/tmachine/disks/setup/*.qcow2
+          key: tmachine-${{ runner.os }}-${{ runner.arch }}-${{ steps.layer-key.outputs.key }}
+
+      - name: Run a sandbox through the gateway image
+        run: nix run .#tmachine -- test "$ENVIRONMENT" "$INSTALLER" "$SUITE"
+
   select:
     name: Select release
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
