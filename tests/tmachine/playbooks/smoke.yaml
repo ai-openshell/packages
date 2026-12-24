@@ -40,6 +40,42 @@
       changed_when: false
       failed_when: kernel.rc != 0 or kernel.stdout != lookup('ansible.builtin.file', vm_kernel_version)
 
+    - name: Check that restarting openshelld keeps a file just written in the microVM
+      when: vm_kernel_version is defined
+      block:
+        - name: Write a file
+          ansible.builtin.command:
+            argv: [openshell, sandbox, exec, smoke, --no-tty, --, sh, -c, "echo hello > /sandbox/note"]
+          changed_when: true
+
+        - name: Restart openshelld
+          ansible.builtin.systemd_service:
+            name: openshelld.service
+            scope: user
+            state: restarted
+
+        # After a restart the sandbox can be in Error ("resource version conflict"). Stop and start recover it.
+        - name: Stop the sandbox once the gateway is back
+          ansible.builtin.command:
+            argv: [openshell, sandbox, stop, smoke]
+          register: stop
+          until: stop.rc == 0
+          retries: 30
+          delay: 2
+          changed_when: true
+
+        - name: Start the sandbox
+          ansible.builtin.command:
+            argv: [openshell, sandbox, start, smoke]
+          changed_when: true
+
+        - name: Read the file
+          ansible.builtin.command:
+            argv: [openshell, sandbox, exec, smoke, --no-tty, --, cat, /sandbox/note]
+          register: note
+          changed_when: false
+          failed_when: note.rc != 0 or note.stdout != "hello"
+
     - name: Delete the sandbox
       ansible.builtin.command:
         argv: [openshell, sandbox, delete, smoke]
