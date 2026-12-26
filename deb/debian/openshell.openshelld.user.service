@@ -10,6 +10,8 @@ ConfigurationDirectoryMode=0700
 EnvironmentFile=-%E/openshell/gateway.env
 ExecStart=/usr/bin/openshelld --config /etc/openshell/gateway.toml --config-dir %E/openshell/gateway.d
 Restart=on-failure
+# Signal only openshelld, which flushes each microVM's disk before stopping it.
+KillMode=mixed
 
 [Install]
 WantedBy=default.target

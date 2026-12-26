@@ -211,8 +211,9 @@ nix run .#tmachine -- test fedora-docker rpm smoke
 nix run .#tmachine -- test fedora-podman rpm smoke-podman
 ```
 
-With nested KVM enabled, run a microVM in Ubuntu or Fedora and check its kernel
-release against the Desktop pin.
+With nested KVM enabled, run a microVM in Ubuntu or Fedora, check its kernel
+release against the Desktop pin and check that a file written just before an
+`openshelld` restart survives.
 
 ```sh
 nix run .#tmachine -- test ubuntu-vm deb smoke-vm
