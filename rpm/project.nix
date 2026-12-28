@@ -21,7 +21,6 @@ runCommand "openshell-rpm-project" { } ''
   # Fedora confines the workload and checks both the socket file and its listener.
   chmod -R u+w $out/desktop
   patch -d "$out/desktop" -p1 --fuzz=0 < ${./selinux-control-socket.patch}
-  cp -r ${desktop.inputs.openshell} $out/openshell
   cp -r ${runtimeArtifacts} $out/runtime
   cp -r ${runtimeArtifacts.embed} $out/embed
   cp ${../deb/debian/gateway.toml} $out/gateway.toml
