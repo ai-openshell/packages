@@ -13,6 +13,7 @@ Linux with KVM.
 | `nix flake check` | Check formatting and the flake |
 | `nix run .#deb` | Build the Debian package into `artifacts/` |
 | `nix run .#rpm` | Build the RPM package into `artifacts/` |
+| `nix run .#image` | Build the `openshelld` gateway image into the local Docker daemon |
 | `nix run .#update` | Refresh the runtime artifact pins |
 | `nix run .#tmachine -- test <guest> <package> <test>` | Run an integration test |
 
