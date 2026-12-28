@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# Runs the gateway image with rootless Podman, as the documented flow does. The
+# user's runtime directory holds both the Podman API socket and the shared
+# supervisor state, and the data directory holds the certificates. Both are
+# mounted at the same path on the host, because the host's Podman bind-mounts
+# them into sandboxes. The label lets the container use the Podman socket under
+# SELinux. Podman's supervisor containers call back to 127.0.0.1 on the
+# gateway's in-container port, so the host port matches it. A Quadlet user service, with lingering enabled, brings the gateway
+# back when the guest boots for the test. Podman loads the image under the
+# docker.io/library name, so the unit refers to it that way.
+- name: Run the gateway image with rootless Podman
+  hosts: all
+  gather_facts: false
+  vars:
+    image: openshell-gateway:test
+    home_dir: /home/tmachine
+    data_dir: /home/tmachine/.local/share/openshell-gateway
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+
+    - name: Copy the image
+      ansible.builtin.copy:
+        src: "{{ gateway_image }}"
+        dest: /var/tmp/gateway-image.tar
+        mode: "0644"
+
+    - name: Load the image
+      ansible.builtin.command:
+        argv: [podman, load, --input, /var/tmp/gateway-image.tar]
+      changed_when: true
+
+    - name: Look up the user
+      ansible.builtin.shell: echo "$(id -u) $(id -g)"
+      register: ids
+      changed_when: false
+
+    - name: Create the data directory
+      ansible.builtin.file:
+        path: "{{ data_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Generate the certificates
+      ansible.builtin.command:
+        argv:
+          - podman
+          - run
+          - --rm
+          - --userns=keep-id:uid={{ ids.stdout.split()[0] }},gid={{ ids.stdout.split()[1] }}
+          - --security-opt=label=type:container_runtime_t
+          - --volume={{ data_dir }}:{{ data_dir }}
+          - --env=HOME={{ data_dir }}
+          - "{{ image }}"
+          - generate-certs
+          - --output-dir={{ data_dir }}/tls
+      changed_when: true
+
+    - name: Enable lingering so the user's services start at boot
+      become: true
+      ansible.builtin.command:
+        argv: [loginctl, enable-linger, "tmachine"]
+      changed_when: true
+
+    - name: Create the Quadlet directory
+      ansible.builtin.file:
+        path: "{{ home_dir }}/.config/containers/systemd"
+        state: directory
+        mode: "0755"
+
+    - name: Define the gateway as a user service
+      ansible.builtin.copy:
+        dest: "{{ home_dir }}/.config/containers/systemd/openshell-gateway.container"
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=OpenShell gateway
+
+          [Container]
+          Image=docker.io/library/{{ image }}
+          ContainerName=openshell-gateway
+          UserNS=keep-id:uid={{ ids.stdout.split()[0] }},gid={{ ids.stdout.split()[1] }}
+          SecurityLabelType=container_runtime_t
+          PublishPort=127.0.0.1:8080:8080
+          Volume={{ data_dir }}:{{ data_dir }}
+          Volume=/run/user/{{ ids.stdout.split()[0] }}:/run/user/{{ ids.stdout.split()[0] }}
+          Environment=HOME={{ data_dir }}
+          Environment=XDG_RUNTIME_DIR=/run/user/{{ ids.stdout.split()[0] }}
+          Environment=OPENSHELL_COMPUTE_DRIVER=podman
+          Environment=OPENSHELL_LOCAL_TLS_DIR={{ data_dir }}/tls
+
+          [Service]
+          Restart=always
+
+          [Install]
+          WantedBy=default.target
+
+    - name: Start the gateway
+      ansible.builtin.systemd_service:
+        name: openshell-gateway.service
+        scope: user
+        daemon_reload: true
+        state: started
+
+    - name: Wait for the gateway
+      ansible.builtin.wait_for:
+        port: 8080
+        timeout: 60
+
+    - name: Register the gateway
+      ansible.builtin.command:
+        argv: [openshell, gateway, add, "https://127.0.0.1:8080", --local, --name, openshell]
+      environment:
+        OPENSHELL_LOCAL_TLS_DIR: "{{ data_dir }}/tls"
+      changed_when: true

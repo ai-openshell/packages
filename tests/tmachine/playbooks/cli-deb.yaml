@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+
+# Installs the OpenShell Debian package for its CLI. It does not start the
+# package's gateway, because the tests that use this run the gateway image.
+- name: Install the OpenShell CLI from the Debian package
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+
+    - name: Copy the package
+      ansible.builtin.copy:
+        src: "{{ openshell_deb }}"
+        dest: /var/tmp/openshell.deb
+        mode: "0644"
+
+    - name: Install the package
+      become: true
+      ansible.builtin.apt:
+        deb: /var/tmp/openshell.deb
