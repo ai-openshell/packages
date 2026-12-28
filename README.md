@@ -128,8 +128,9 @@ nix run .#deb
 ```
 
 To choose another output directory, use `nix run .#deb -- <directory>`.
-Nix assembles the Desktop and OpenShell sources and fetches the guest
-kernel, sandbox and supervisor from pinned Quay layers. The build runs
+Nix assembles the Desktop source and fetches the guest kernel, sandbox and
+supervisor from pinned Quay layers. Cargo fetches the OpenShell commit that
+Desktop pins, for both the gateway and the CLI. The build runs
 `dpkg-buildpackage` in a Debian 13 container. All three drivers share the
 installed sandbox executable. The VM driver embeds the supervisor and
 static `umoci`.
