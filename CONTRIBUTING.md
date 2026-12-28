@@ -30,11 +30,6 @@ integration tests in detail.
 
 ## Desktop and OpenShell versions
 
-Desktop pins OpenShell and sandbox-kernels. To update all three, change the Desktop release tag in `flake.nix`
-and run `nix flake update desktop` and `nix run .#update`. Commit the layer
-digests in `openshell-runtime-artifacts/pins.json` with `flake.lock` in the same pull request.
-
-The Desktop Pin Bump workflow checks every six hours. Run it manually on `main` to request
-a specific tag. Set the Actions variable `APP_CLIENT_ID` to the client ID of a GitHub App
-installed on Packages with Contents and Pull requests write access. Configure its OIDC
-trust for `.github/workflows/desktop-bump.yml` on `main`.
+To update Desktop, OpenShell and the kernel, change the Desktop tag in `flake.nix`.
+Run `nix flake update desktop` and `nix run .#update`, then commit `flake.nix`, `flake.lock`
+and `openshell-runtime-artifacts/pins.json` together.

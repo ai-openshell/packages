@@ -37,6 +37,17 @@
         "aarch64-darwin"
       ];
 
+      perSystem =
+        { pkgs, ... }:
+        {
+          devShells.default = pkgs.mkShellNoCC {
+            packages = [
+              pkgs.gh
+              pkgs.nodejs_24
+            ];
+          };
+        };
+
       imports = [
         ./nix/formatter.nix
         ./nix/versions.nix
