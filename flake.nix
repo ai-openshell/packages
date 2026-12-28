@@ -25,6 +25,7 @@
       inputs.treefmt-nix.follows = "treefmt-nix";
     };
     openshell.follows = "desktop/openshell";
+    sandbox-kernels.follows = "desktop/sandbox-kernels";
   };
 
   outputs =

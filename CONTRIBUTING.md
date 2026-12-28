@@ -13,7 +13,7 @@ Linux with KVM.
 | `nix flake check` | Check formatting and the flake |
 | `nix run .#deb` | Build the Debian package into `artifacts/` |
 | `nix run .#rpm` | Build the RPM package into `artifacts/` |
-| `nix run .#update-runtime-artifacts` | Refresh the runtime artifact pins |
+| `nix run .#update` | Refresh the runtime artifact pins |
 | `nix run .#tmachine -- test <guest> <package> <test>` | Run an integration test |
 
 The [README](README.md#development) describes the builds, the runtime artifacts and the
@@ -30,6 +30,11 @@ integration tests in detail.
 
 ## Desktop and OpenShell versions
 
-Desktop pins the OpenShell source. To update both, change the Desktop release tag in `flake.nix`
-and run `nix flake update desktop` and `nix run .#update-runtime-artifacts`. Commit the layer
+Desktop pins OpenShell and sandbox-kernels. To update all three, change the Desktop release tag in `flake.nix`
+and run `nix flake update desktop` and `nix run .#update`. Commit the layer
 digests in `openshell-runtime-artifacts/pins.json` with `flake.lock` in the same pull request.
+
+The Desktop Pin Bump workflow checks every six hours. Run it manually on `main` to request
+a specific tag. Set the Actions variable `APP_CLIENT_ID` to the client ID of a GitHub App
+installed on Packages with Contents and Pull requests write access. Configure its OIDC
+trust for `.github/workflows/desktop-bump.yml` on `main`.

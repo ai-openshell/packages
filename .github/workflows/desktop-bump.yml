@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: Desktop Pin Bump
+
+on:
+  schedule:
+    - cron: "37 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Desktop release or prerelease tag
+        type: string
+        default: latest
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: github.ref == 'refs/heads/main'
+    runs-on: openshell-ci-amd64
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Provide Node and the GitHub CLI
+        shell: bash
+        run: |
+          nix build --inputs-from . --no-link --print-out-paths nixpkgs#nodejs_24 nixpkgs#gh |
+            sed "s|$|/bin|" >> "$GITHUB_PATH"
+
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: ai-openshell/workflows/bump-flake-input@17d8a20c67f2d5dcc98e1515120a3b65260784c1
+        with:
+          input: desktop
+          tag: ${{ inputs.tag || 'latest' }}
+          app-slug: ${{ steps.app.outputs.app-slug }}
+          token: ${{ steps.app.outputs.token }}
