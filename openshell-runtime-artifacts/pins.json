@@ -1,17 +1,15 @@
 {
-  "openshellRev": "a1efbb3839b857683b4602704b532e02757537a5",
-  "openshellVersion": "0.1.14-pre.2",
-  "kernelVersion": "6.18.68",
+  "openshellRev": "50f561c758aac89504b573e7c2b61adc054e4325",
+  "openshellVersion": "0.1.15-pre.5",
+  "kernelVersion": "6.18.71",
   "layers": {
     "x86_64-linux": {
-      "sandbox-kernel": "a09d2a581121228aa90321e1497a9275bd7f0208e21507e97a4252d60b6d00e0",
-      "sandbox": "3b54bf029ac85517a461960c2a2941aac61813e0fb67e0f126e268e59f950811",
-      "supervisor": "c3cd5e35c77bce99530dd72c18220f7e83e6d529385731b65567a72ec0086dc7"
+      "sandbox-kernel": "a6f69d44fecebd6edeb4aa3a8652e6fa085d7ecb3405b04d4d495e992940be1b",
+      "sandbox": "5a05a2cfc29a22f89d05b72506ce78431352cd87dec8ccd508b8c2ede927e1d7"
     },
     "aarch64-linux": {
-      "sandbox-kernel": "7cf810925c526b01e7012ad031149ccf7d0bfe55e4957cc73ec007d2b4d18aba",
-      "sandbox": "c11575ae586dc3e570989b2d363fba1c35effd499e542d786140d0018d15085b",
-      "supervisor": "356aba4ec2e2dbf61c0b4ae711cd3341e2d414ea91f50af794105b2a7b8ba687"
+      "sandbox-kernel": "ce0e1361f168d2952f6a7b022ffdba8aaaa143ae72f9db2a36a753c9fe16a8d5",
+      "sandbox": "aeee499a808878cd3f645b3eaa61b48ebfd316ac7521c11ebfee8646813635b5"
     }
   }
 }

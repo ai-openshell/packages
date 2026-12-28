@@ -128,12 +128,12 @@ nix run .#deb
 ```
 
 To choose another output directory, use `nix run .#deb -- <directory>`.
-Nix assembles the Desktop source and fetches the guest kernel, sandbox and
-supervisor from pinned Quay layers. Cargo fetches the OpenShell commit that
-Desktop pins, for both the gateway and the CLI. The build runs
+Nix assembles the Desktop source and fetches the guest kernel and sandbox
+from pinned Quay layers. Cargo fetches the OpenShell commit that Desktop
+pins for both the gateway and the CLI. The build runs
 `dpkg-buildpackage` in a Debian 13 container. All three drivers share the
-installed sandbox executable. The VM driver embeds the supervisor and
-static `umoci`.
+installed sandbox executable. The VM driver uses the supervisor built
+into `openshelld` and embeds only static `umoci`.
 
 ### Build and install the RPM
 
@@ -166,7 +166,7 @@ nix flake update desktop
 nix run .#update-runtime-artifacts
 ```
 
-The updater resolves Quay's sandbox and supervisor images by OpenShell
+The updater resolves Quay's sandbox image by OpenShell
 release tag and the kernel by its Linux LTS version. Commit the resulting
 layer digests in `openshell-runtime-artifacts/pins.json` with `flake.lock`.
 The updater runs from any directory in this checkout on Linux and on
@@ -176,8 +176,8 @@ Apple silicon Macs.
 
 On Linux, `nix build '.#openshell-runtime-artifacts^*'` builds both outputs.
 The default output contains the sandbox executable for all three drivers
-and the VM kernel. The `embed` output contains the compressed supervisor
-and static `umoci` that Cargo embeds in the VM driver.
+and the VM kernel. The `embed` output contains the compressed static
+`umoci` binary that Cargo embeds in the VM driver.
 The Debian and RPM builds use both outputs directly.
 
 ### Formatting
@@ -191,8 +191,11 @@ nix flake check
 
 ### Integration tests
 
-The integration tests require Linux with KVM. To check that the test
-guests boot, run the Ubuntu and Fedora boot tests.
+The integration tests require Linux with KVM. OpenShell's `tmachine`
+module builds each guest environment on demand. To prepare an environment
+without running its tests, use `nix run .#tmachine -- setup ubuntu-docker`.
+
+To check that the test guests boot, run the Ubuntu and Fedora boot tests.
 
 ```sh
 nix run .#tmachine -- test ubuntu none boot
@@ -201,7 +204,8 @@ nix run .#tmachine -- test fedora none boot
 
 Each command below installs `artifacts/openshell.deb` on Ubuntu or
 `artifacts/openshell.rpm` on Fedora in a separate guest with Docker or
-rootless Podman. The test runs a command in a sandbox, checks
+rootless Podman. Set `TMACHINE_ARTIFACTS` to use a different package
+directory. The test runs a command in a sandbox, checks
 that the selected engine runs only the workload container, then deletes the
 sandbox.
 
