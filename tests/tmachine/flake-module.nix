@@ -2,11 +2,95 @@
 
 { inputs, ... }:
 {
+  imports = [ inputs.openshell.flakeModules.tmachine ];
+
   perSystem =
-    { pkgs, ... }:
+    { pkgs, system, ... }:
+    let
+      inherit (inputs.openshell.lib.${system}.tmachine.tmachineLib) homeDirs;
+      # The install hook and package installer run in the same boot. Set group
+      # membership before the user's systemd manager starts openshelld.
+      driver = name: group: {
+        name = "packages-${name}";
+        dirs = homeDirs "home/tmachine/.config/openshell/gateway.d";
+        files = [
+          {
+            path = "usr/lib/sysusers.d/tmachine-${group}.conf";
+            content = "m tmachine ${group}\n";
+          }
+          {
+            path = "home/tmachine/.config/openshell/gateway.d/10-driver.toml";
+            uid = 1000;
+            gid = 1000;
+            mode = "0600";
+            content = ''
+              [openshell]
+              version = 2
+
+              [openshell.gateway]
+              compute_driver = "${name}"
+            '';
+          }
+        ];
+      };
+      vm = driver "vm" "kvm";
+    in
     {
-      packages = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-        tmachine = pkgs.callPackage ./. { inherit (inputs) desktop openshell; };
+      tmachine = pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+        environments = {
+          ubuntu.base = "ubuntu";
+          fedora.base = "fedora";
+          ubuntu-docker.base = "ubuntu-docker-rootful";
+          fedora-podman.base = "fedora-podman-rootless";
+          ubuntu-podman = {
+            base = "ubuntu";
+            install.playbooks = [ "${./playbooks/podman.yaml}" ];
+          };
+          fedora-docker = {
+            base = "fedora";
+            features = [ (driver "docker" "docker") ];
+            install.playbooks = [ "${./playbooks/fedora-docker.yaml}" ];
+          };
+          ubuntu-vm = {
+            base = "ubuntu";
+            features = [ vm ];
+          };
+          fedora-vm = {
+            base = "fedora";
+            features = [ vm ];
+          };
+        };
+        installers = [
+          "none"
+          {
+            name = "deb";
+            playbooks = [ "${./playbooks/deb.yaml}" ];
+            inputs.openshell_deb = "openshell.deb";
+          }
+          {
+            name = "rpm";
+            playbooks = [ "${./playbooks/rpm.yaml}" ];
+            inputs.openshell_rpm = "openshell.rpm";
+          }
+        ];
+        testsuites = [
+          "boot"
+          {
+            name = "smoke";
+            playbooks = [ "${./playbooks/smoke.yaml}" ];
+            vars.container_engine = "docker";
+          }
+          {
+            name = "smoke-podman";
+            playbooks = [ "${./playbooks/smoke.yaml}" ];
+            vars.container_engine = "podman";
+          }
+          {
+            name = "smoke-vm";
+            playbooks = [ "${./playbooks/smoke.yaml}" ];
+            vars.vm_kernel_version = inputs.desktop.packages.${system}.vm-kernel.version;
+          }
+        ];
       };
     };
 }

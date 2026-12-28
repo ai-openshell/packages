@@ -38,7 +38,7 @@
         argv: [openshell, sandbox, exec, smoke, --no-tty, --, uname, -r]
       register: kernel
       changed_when: false
-      failed_when: kernel.rc != 0 or kernel.stdout != lookup('ansible.builtin.file', vm_kernel_version)
+      failed_when: kernel.rc != 0 or kernel.stdout != vm_kernel_version
 
     - name: Delete the sandbox
       ansible.builtin.command:

@@ -191,8 +191,11 @@ nix flake check
 
 ### Integration tests
 
-The integration tests require Linux with KVM. To check that the test
-guests boot, run the Ubuntu and Fedora boot tests.
+The integration tests require Linux with KVM. OpenShell's `tmachine`
+module builds each guest environment on demand. To prepare an environment
+without running its tests, use `nix run .#tmachine -- setup ubuntu-docker`.
+
+To check that the test guests boot, run the Ubuntu and Fedora boot tests.
 
 ```sh
 nix run .#tmachine -- test ubuntu none boot
@@ -201,7 +204,8 @@ nix run .#tmachine -- test fedora none boot
 
 Each command below installs `artifacts/openshell.deb` on Ubuntu or
 `artifacts/openshell.rpm` on Fedora in a separate guest with Docker or
-rootless Podman. The test runs a command in a sandbox, checks
+rootless Podman. Set `TMACHINE_ARTIFACTS` to use a different package
+directory. The test runs a command in a sandbox, checks
 that the selected engine runs only the workload container, then deletes the
 sandbox.
 
