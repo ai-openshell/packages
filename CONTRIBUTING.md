@@ -13,7 +13,7 @@ Linux with KVM.
 | `nix flake check` | Check formatting and the flake |
 | `nix run .#deb` | Build the Debian package into `artifacts/` |
 | `nix run .#rpm` | Build the RPM package into `artifacts/` |
-| `nix run .#update-runtime-artifacts` | Refresh the runtime artifact pins |
+| `nix run .#update` | Refresh the runtime artifact pins |
 | `nix run .#tmachine -- test <guest> <package> <test>` | Run an integration test |
 
 The [README](README.md#development) describes the builds, the runtime artifacts and the
@@ -30,6 +30,6 @@ integration tests in detail.
 
 ## Desktop and OpenShell versions
 
-Desktop pins the OpenShell source. To update both, change the Desktop release tag in `flake.nix`
-and run `nix flake update desktop` and `nix run .#update-runtime-artifacts`. Commit the layer
-digests in `openshell-runtime-artifacts/pins.json` with `flake.lock` in the same pull request.
+To update Desktop, OpenShell and the kernel, change the Desktop tag in `flake.nix`.
+Run `nix flake update desktop` and `nix run .#update`, then commit `flake.nix`, `flake.lock`
+and `openshell-runtime-artifacts/pins.json` together.

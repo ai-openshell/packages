@@ -25,6 +25,7 @@
       inputs.treefmt-nix.follows = "treefmt-nix";
     };
     openshell.follows = "desktop/openshell";
+    sandbox-kernels.follows = "desktop/sandbox-kernels";
   };
 
   outputs =
@@ -35,6 +36,17 @@
         "aarch64-linux"
         "aarch64-darwin"
       ];
+
+      perSystem =
+        { pkgs, ... }:
+        {
+          devShells.default = pkgs.mkShellNoCC {
+            packages = [
+              pkgs.gh
+              pkgs.nodejs_24
+            ];
+          };
+        };
 
       imports = [
         ./nix/formatter.nix

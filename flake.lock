@@ -187,6 +187,10 @@
           "desktop",
           "openshell"
         ],
+        "sandbox-kernels": [
+          "desktop",
+          "sandbox-kernels"
+        ],
         "treefmt-nix": "treefmt-nix_3"
       }
     },
