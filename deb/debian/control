@@ -18,6 +18,7 @@ Package: openshell
 Architecture: amd64 arm64
 Depends:
  e2fsprogs (>= 1.43),
+ init-system-helpers (>= 1.66~),
  ${misc:Depends},
  ${shlibs:Depends},
 Recommends:
