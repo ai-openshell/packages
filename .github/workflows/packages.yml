@@ -112,10 +112,14 @@ jobs:
           brew test "$tap/openshell"
           openshell --version
           openshell-prover --version
-          codesign -d --entitlements - "$(brew --prefix)/bin/openshelld" 2>&1 | grep -q com.apple.security.hypervisor
-          test -f "$(brew --prefix)/share/bash-completion/completions/openshell"
+          codesign -d --entitlements - "$(brew --prefix)/bin/openshelld" 2>&1 | tee entitlements.log
+          grep -q com.apple.security.hypervisor entitlements.log
+          # Homebrew links bash completions into etc/bash_completion.d.
+          ls -l "$(brew --prefix)/etc/bash_completion.d"
+          test -s "$(brew --prefix)/etc/bash_completion.d/openshell"
 
-          # The formula must refuse to install next to Homebrew's own openshell.
+          # Homebrew refuses to install a formula next to one with the same name
+          # from another tap, and its refusal must leave the installed one alone.
           brew uninstall --formula "$tap/openshell"
           brew install --formula homebrew/core/openshell
           if brew install --formula "$tap/openshell" >conflict.log 2>&1; then
@@ -124,7 +128,9 @@ jobs:
             exit 1
           fi
           cat conflict.log
-          grep -qi conflict conflict.log
+          grep -Eqi "same name from different taps|conflict" conflict.log
+          brew list --formula --full-name | grep -qx openshell
+          brew list --versions openshell
 
       - name: Upload the tarball
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -268,6 +274,20 @@ jobs:
             openshell-*-aarch64-apple-darwin.tar.gz
             openshell.rb
           fail_on_unmatched_files: true
+
+      # The tarball's name carries the version, so each prerelease would
+      # otherwise leave its tarball on the rolling release.
+      - name: Remove superseded macOS tarballs
+        if: needs.select.outputs.tag == 'prereleases'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(basename openshell-*-aarch64-apple-darwin.tar.gz)
+          gh release view prereleases --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
+            grep -E '^openshell-.*-aarch64-apple-darwin\.tar\.gz$' | grep -vxF "$current" |
+            while read -r asset; do
+              gh release delete-asset prereleases "$asset" --repo "$GITHUB_REPOSITORY" --yes
+            done
 
       # Updating an existing release leaves its Git tag in place.
       - name: Advance the prereleases tag

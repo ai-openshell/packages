@@ -25,13 +25,18 @@ class Openshell < Formula
 
     generate_completions_from_executable(bin/"openshell", "completions")
 
-    inreplace "etc/gateway.toml", "@libexec@", libexec
+    # opt_libexec follows the active keg. Homebrew keeps a modified etc file on
+    # upgrade, so a versioned Cellar path would outlive its keg.
+    inreplace "etc/gateway.toml", "@libexec@", opt_libexec
     (etc/"openshell").install "etc/gateway.toml"
 
     # The same drop-in directory and environment file as the Linux service.
     (libexec/"openshelld-service").write <<~SH
       #!/bin/sh
       config="${XDG_CONFIG_HOME:-$HOME/.config}/openshell"
+      # openshelld fails on a missing drop-in directory. systemd creates it for
+      # the Linux service, so create it here, readable only by the user.
+      mkdir -p -m 0700 "$config/gateway.d"
       if [ -f "$config/gateway.env" ]; then
         set -a
         . "$config/gateway.env"
@@ -46,7 +51,8 @@ class Openshell < Formula
     (var/"log/openshell").mkpath
     # Homebrew rewrites binaries when it pours them, so sign afterwards. The
     # VM driver needs the Hypervisor entitlement on the executable that
-    # launches the VM, which is openshelld.
+    # launches the VM, which is openshelld. The binary arrives read-only.
+    chmod 0755, bin/"openshelld"
     system "/usr/bin/codesign", "--entitlements", pkgshare/"entitlements.plist",
            "--force", "-s", "-", bin/"openshelld"
   end
@@ -95,6 +101,11 @@ class Openshell < Formula
 
     system bin/"openshelld", "generate-certs", "--output-dir", testpath/"tls"
     assert_path_exists testpath/"tls/server/tls.crt"
+
+    # post_install only warns when signing fails, and the VM driver would then
+    # fail later, when a sandbox is created.
+    entitlements = shell_output("/usr/bin/codesign -d --entitlements - #{bin}/openshelld 2>&1")
+    assert_match "com.apple.security.hypervisor", entitlements
 
     # The VM driver and its runtime must be part of this build.
     assert_path_exists libexec/"vm-kernel"

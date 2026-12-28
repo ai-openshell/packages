@@ -25,7 +25,7 @@ let
 in
 rustPlatform.buildRustPackage {
   pname = "openshelld";
-  version = "0";
+  version = openshellVersion;
   inherit src;
   cargoLock = {
     lockFile = "${src}/Cargo.lock";
