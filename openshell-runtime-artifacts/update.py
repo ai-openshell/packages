@@ -15,14 +15,12 @@ def manifest(image, ref):
 
 
 rev, version, kernel, output = sys.argv[1:]
-# Only the supervisor has a base image (14 distroless layers).
 images = {
-    "sandbox-kernel": (f"linux-lts-{kernel}", 1),
-    "sandbox": (version, 1),
-    "supervisor": (version, 15),
+    "sandbox-kernel": f"linux-lts-{kernel}",
+    "sandbox": version,
 }
 layers = {"x86_64-linux": {}, "aarch64-linux": {}}
-for image, (tag, expected) in images.items():
+for image, tag in images.items():
     index = manifest(image, tag)
     refs = {
         entry["platform"]["architecture"]: entry["digest"]
@@ -31,9 +29,9 @@ for image, (tag, expected) in images.items():
     }
     for arch, system in (("amd64", "x86_64-linux"), ("arm64", "aarch64-linux")):
         blobs = manifest(image, refs[arch])["layers"]
-        if len(blobs) != expected:
-            sys.exit(f"{image}:{tag} ({arch}): expected {expected} layers, got {len(blobs)}")
-        digest = blobs[-1]["digest"]
+        if len(blobs) != 1:
+            sys.exit(f"{image}:{tag} ({arch}): expected 1 layer, got {len(blobs)}")
+        digest = blobs[0]["digest"]
         layers[system][image] = digest.removeprefix("sha256:")
 
 pins = {
