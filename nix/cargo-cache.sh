@@ -12,19 +12,6 @@ fi
 export CARGO_BUILD_BUILD_DIR=/cargo-cache/build
 trap 'chown -R "$HOST_OWNER" /cargo-cache' EXIT
 
-# The distro repositories can update rustc and native libraries independently
-# of the pinned container image. Discard incompatible build intermediates.
-if command -v dpkg-query >/dev/null; then
-  dpkg-query -W > /tmp/toolchain
-else
-  rpm -qa --qf '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\n' | sort > /tmp/toolchain
-fi
-if [[ ! -f /cargo-cache/toolchain || $(</tmp/toolchain) != "$(</cargo-cache/toolchain)" ]]; then
-  echo "No matching toolchain cache, building dependencies from scratch"
-  rm -rf /cargo-cache/build
-  cp /tmp/toolchain /cargo-cache/toolchain
-fi
-
 "$@"
 
 # Remove the first-party crates from both workspaces before saving the cache.

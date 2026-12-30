@@ -22,9 +22,9 @@ integration tests in detail.
 ## Package build cache
 
 CI reuses downloaded crates and compiled dependencies across builds of the same package
-format and architecture. Only pushes to `main` save caches. The builder checks the installed
-toolchain and system packages before reusing compiled code and removes both workspaces'
-own crates before saving. Every build compiles and packages the OpenShell binaries.
+format and architecture. Cargo decides which dependencies need rebuilding. Only pushes
+to `main` save caches, after removing both workspaces' own crates. Every build compiles
+and packages the OpenShell binaries.
 
 To exercise the cache locally, run `OPENSHELL_CARGO_CACHE=1 nix run .#deb` twice, or use
 `.#rpm`. The cache lives in `cargo-target/` under the output directory. Use a separate
