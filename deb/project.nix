@@ -27,5 +27,6 @@ runCommand "openshell-deb-project" { } ''
   cp -r ${desktop} $out/desktop
   cp -r ${runtimeArtifacts} $out/runtime
   cp -r ${runtimeArtifacts.embed} $out/embed
+  cp ${../nix/cargo-cache.sh} $out/cargo-cache.sh
   cp ${./build.sh} $out/build.sh
 ''

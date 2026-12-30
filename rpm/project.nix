@@ -23,5 +23,6 @@ runCommand "openshell-rpm-project" { } ''
   cp ${../deb/debian/gateway.toml} $out/gateway.toml
   cp ${../deb/debian/openshell-migrate} $out/openshell-migrate
   cp ${../deb/debian/openshell.openshelld.user.service} $out/openshelld.service
+  cp ${../nix/cargo-cache.sh} $out/cargo-cache.sh
   cp ${./build.sh} $out/build.sh
 ''
