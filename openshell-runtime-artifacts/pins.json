@@ -1,15 +1,15 @@
 {
-  "openshellRev": "50f561c758aac89504b573e7c2b61adc054e4325",
-  "openshellVersion": "0.1.15-pre.5",
+  "openshellRev": "8805a42d91ce1eb1f11c4a5ec88f86d38c96e0bf",
+  "openshellVersion": "0.1.15",
   "kernelVersion": "6.18.71",
   "layers": {
     "x86_64-linux": {
       "sandbox-kernel": "a6f69d44fecebd6edeb4aa3a8652e6fa085d7ecb3405b04d4d495e992940be1b",
-      "sandbox": "5a05a2cfc29a22f89d05b72506ce78431352cd87dec8ccd508b8c2ede927e1d7"
+      "sandbox": "a72092e5c9ce4c5d849c8322bd288e98478b1c4cda836608469ee28185a3c504"
     },
     "aarch64-linux": {
       "sandbox-kernel": "ce0e1361f168d2952f6a7b022ffdba8aaaa143ae72f9db2a36a753c9fe16a8d5",
-      "sandbox": "aeee499a808878cd3f645b3eaa61b48ebfd316ac7521c11ebfee8646813635b5"
+      "sandbox": "e01cc66e7bc5e6611f4e2aed369c1517cf27f785d95c66006c18f4cd2bb74c72"
     }
   }
 }

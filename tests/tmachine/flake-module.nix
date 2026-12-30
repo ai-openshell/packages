@@ -7,7 +7,11 @@
   perSystem =
     { pkgs, system, ... }:
     let
-      inherit (inputs.openshell.lib.${system}.tmachine.tmachineLib) homeDirs;
+      inherit (inputs.openshell.lib.${system}.tmachine) bases tmachineLib;
+      inherit (tmachineLib) homeDirs;
+      # Package smoke tests use the default sandbox image and don't stage
+      # OpenShell's Python E2E workload archive.
+      smokeBase = base: base // { images = [ ]; };
       # The install hook and package installer run in the same boot. Set group
       # membership before the user's systemd manager starts openshelld.
       driver = name: group: {
@@ -40,8 +44,8 @@
         environments = {
           ubuntu.base = "ubuntu";
           fedora.base = "fedora";
-          ubuntu-docker.base = "ubuntu-docker-rootful";
-          fedora-podman.base = "fedora-podman-rootless";
+          ubuntu-docker.base = smokeBase bases.ubuntu-docker-rootful;
+          fedora-podman.base = smokeBase bases.fedora-podman-rootless;
           ubuntu-podman = {
             base = "ubuntu";
             install.playbooks = [ "${./playbooks/podman.yaml}" ];
