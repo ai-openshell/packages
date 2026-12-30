@@ -33,7 +33,7 @@ fetch desktop
 cp -r ~/.cargo/git/checkouts/openshell-*/*/ openshell
 fetch openshell
 
-rpmbuild -bb --build-in-place openshell.spec
+bash ./cargo-cache.sh rpmbuild -bb --build-in-place openshell.spec
 package=(~/rpmbuild/RPMS/*/openshell-*.rpm)
 install -m 0644 "${package[@]}" /out/
 install -m 0644 "${package[@]}" /out/openshell.rpm

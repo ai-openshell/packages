@@ -19,6 +19,17 @@ Linux with KVM.
 The [README](README.md#development) describes the builds, the runtime artifacts and the
 integration tests in detail.
 
+## Package build cache
+
+CI reuses downloaded crates and compiled dependencies across builds of the same package
+format and architecture. Only pushes to `main` save caches. The builder checks the installed
+toolchain and system packages before reusing compiled code and removes both workspaces'
+own crates before saving. Every build compiles and packages the OpenShell binaries.
+
+To exercise the cache locally, run `OPENSHELL_CARGO_CACHE=1 nix run .#deb` twice, or use
+`.#rpm`. The cache lives in `cargo-target/` under the output directory. Use a separate
+output directory for each format.
+
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/):

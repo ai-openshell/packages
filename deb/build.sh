@@ -38,7 +38,7 @@ fetch desktop
 cp -r ~/.cargo/git/checkouts/openshell-*/*/ openshell
 fetch openshell
 
-dpkg-buildpackage --build=binary --no-sign
+bash ./cargo-cache.sh dpkg-buildpackage --build=binary --no-sign
 install -m 0644 ../openshell_*.deb /out/
 install -m 0644 ../openshell_*.deb /out/openshell.deb
 chown "$HOST_OWNER" /out/*.deb

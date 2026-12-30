@@ -39,10 +39,20 @@ writeShellApplication {
     cp -r ${project}/. "$src/"
     chmod -R u+w "$src"
 
+    if [[ "''${OPENSHELL_CARGO_CACHE:-}" == 1 ]]; then
+      mkdir -p "$output/cargo-target/crates"
+      cache=(
+        --volume "$output/cargo-target:/cargo-cache"
+        --volume "$output/cargo-target/crates:/root/.cargo/registry/cache"
+      )
+    else
+      cache=(--volume openshell-deb-cargo:/root/.cargo/registry)
+    fi
+
     docker run --rm \
       --volume "$src:/src:ro" \
       --volume "$output:/out" \
-      --volume openshell-deb-cargo:/root/.cargo/registry \
+      "''${cache[@]}" \
       --env HOST_OWNER="$(id -u):$(id -g)" \
       --env OPENSHELL_GIT_VERSION \
       ${image} /src/build.sh
