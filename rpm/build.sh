@@ -28,9 +28,6 @@ fetch() {
 }
 
 fetch desktop
-# Build the CLI from the OpenShell commit that Desktop's Cargo.lock pins, which
-# Cargo has just checked out.
-cp -r ~/.cargo/git/checkouts/openshell-*/*/ openshell
 fetch openshell
 
 rpmbuild -bb --build-in-place openshell.spec

@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # The source tree that `dpkg-buildpackage` builds the package from: the Debian
-# packaging, the Desktop source, the runtime and the container build script.
+# packaging, the Desktop and OpenShell sources, the runtime and the container build script.
 {
   desktop,
-  desktopVersion,
   lib,
   runCommand,
   runtimeArtifacts,
+  versions,
 }:
 let
   # Debian sorts '~pre' before the corresponding release.
-  version = lib.replaceStrings [ "-" ] [ "~" ] desktopVersion;
+  version = lib.replaceStrings [ "-" ] [ "~" ] versions.desktop;
 in
 runCommand "openshell-deb-project" { } ''
   mkdir $out
@@ -20,11 +20,11 @@ runCommand "openshell-deb-project" { } ''
   cat >$out/debian/changelog <<EOF
   openshell (${version}-1) unstable; urgency=medium
 
-    * Package OpenShell Desktop v${desktopVersion}.
+    * Package OpenShell Desktop v${versions.desktop}.
 
    -- NVIDIA OpenShell Maintainers <openshell@nvidia.com>  $(date -uR -d @${toString desktop.lastModified})
   EOF
-  cp -r ${desktop} $out/desktop
+  ${import ../nix/cargo-sources.nix { inherit desktop versions; }}
   cp -r ${runtimeArtifacts} $out/runtime
   cp -r ${runtimeArtifacts.embed} $out/embed
   cp ${./build.sh} $out/build.sh

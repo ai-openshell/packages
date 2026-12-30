@@ -3,21 +3,21 @@
 # Assemble the rpmbuild tree with the same runtime and user service as the deb.
 {
   desktop,
-  desktopVersion,
   lib,
   runCommand,
   runtimeArtifacts,
+  versions,
 }:
 let
   # RPM sorts '~pre' before the corresponding release.
-  version = lib.replaceStrings [ "-" ] [ "~" ] desktopVersion;
+  version = lib.replaceStrings [ "-" ] [ "~" ] versions.desktop;
 in
 runCommand "openshell-rpm-project" { } ''
   mkdir $out
   substitute ${./openshell.spec} $out/openshell.spec \
     --replace-fail @version@ ${version} \
     --replace-fail @date@ "$(date -u -d @${toString desktop.lastModified} '+%a %b %d %Y')"
-  cp -r ${desktop} $out/desktop
+  ${import ../nix/cargo-sources.nix { inherit desktop versions; }}
   # Fedora confines the workload and checks both the socket file and its listener.
   chmod -R u+w $out/desktop
   patch -d "$out/desktop" -p1 --fuzz=0 < ${./selinux-control-socket.patch}
