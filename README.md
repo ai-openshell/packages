@@ -143,10 +143,6 @@ Debian package and links against Fedora's Z3 library. The build writes a
 versioned RPM and a copy named `openshell.rpm` to `artifacts/` or the
 directory you specify with `nix run .#rpm -- <directory>`.
 
-The RPM build patches Desktop to label each Docker and Podman control
-socket for SELinux. This lets the workload reach its shared supervisor
-with Fedora's default enforcing policy.
-
 ```sh
 nix run .#rpm
 sudo dnf install ./artifacts/openshell.rpm

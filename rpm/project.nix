@@ -18,9 +18,6 @@ runCommand "openshell-rpm-project" { } ''
     --replace-fail @version@ ${version} \
     --replace-fail @date@ "$(date -u -d @${toString desktop.lastModified} '+%a %b %d %Y')"
   cp -r ${desktop} $out/desktop
-  # Fedora confines the workload and checks both the socket file and its listener.
-  chmod -R u+w $out/desktop
-  patch -d "$out/desktop" -p1 --fuzz=0 < ${./selinux-control-socket.patch}
   cp -r ${runtimeArtifacts} $out/runtime
   cp -r ${runtimeArtifacts.embed} $out/embed
   cp ${../deb/debian/gateway.toml} $out/gateway.toml
