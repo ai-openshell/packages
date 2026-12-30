@@ -196,10 +196,6 @@ Debian package and links against Fedora's Z3 library. The build writes a
 versioned RPM and a copy named `openshell.rpm` to `artifacts/` or the
 directory you specify with `nix run .#rpm -- <directory>`.
 
-The RPM build patches Desktop to label each Docker and Podman control
-socket for SELinux. This lets the workload reach its shared supervisor
-with Fedora's default enforcing policy.
-
 ```sh
 nix run .#rpm
 sudo dnf install ./artifacts/openshell.rpm
@@ -269,8 +265,9 @@ nix run .#tmachine -- test fedora-docker rpm smoke
 nix run .#tmachine -- test fedora-podman rpm smoke-podman
 ```
 
-With nested KVM enabled, run a microVM in Ubuntu or Fedora and check its kernel
-release against the Desktop pin.
+With nested KVM enabled, run a microVM in Ubuntu or Fedora, check its kernel
+release against the Desktop pin and check that a file written just before an
+`openshelld` restart survives.
 
 ```sh
 nix run .#tmachine -- test ubuntu-vm deb smoke-vm

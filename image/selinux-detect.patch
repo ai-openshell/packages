@@ -1,0 +1,22 @@
+--- a/crates/openshell-desktop/src/shared_supervisor/selinux.rs
++++ b/crates/openshell-desktop/src/shared_supervisor/selinux.rs
+@@ -10,14 +10,11 @@
+ pub(super) fn bind_container_socket<T: Send>(
+     bind: impl FnOnce() -> Result<T, SharedSupervisorError> + Send,
+ ) -> Result<T, SharedSupervisorError> {
+-    // The control file exists in both enforcing and permissive modes.
+-    let enabled = Path::new("/sys/fs/selinux/enforce")
+-        .try_exists()
+-        .map_err(|error| {
+-            SharedSupervisorError::Unavailable(format!(
+-                "detect SELinux for control socket: {error}"
+-            ))
+-        })?;
++    // /sys/fs/selinux/enforce did not detect SELinux for a gateway running in a
++    // container, so look at the process label, which has the form
++    // user:role:type:level wherever SELinux is enabled.
++    let enabled = std::fs::read_to_string("/proc/thread-self/attr/current")
++        .is_ok_and(|label| label.matches(':').count() >= 3);
+     if enabled {
+         bind_with_labels(Path::new("/proc/thread-self/attr"), bind)
+     } else {

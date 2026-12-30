@@ -14,16 +14,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1798467347,
-        "narHash": "sha256-NCZbP39TfKcbc6eHCtsTMywb20+IxXXMZnzvLcQHHJQ=",
+        "lastModified": 1798608407,
+        "narHash": "sha256-pRPqkd2G21etOanedeWk0xOyfe3rgVVdsDTx6zluqQY=",
         "owner": "ai-openshell",
         "repo": "desktop",
-        "rev": "618239a91501114d3ab52c5199052cebd2a9d12d",
+        "rev": "c56a2d2e4de62136d64264a2d6cf8e2041525326",
         "type": "github"
       },
       "original": {
         "owner": "ai-openshell",
-        "ref": "v0.1.15-pre.5",
+        "ref": "v0.1.15",
         "repo": "desktop",
         "type": "github"
       }
@@ -184,16 +184,16 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1798460508,
-        "narHash": "sha256-rvIRh5CQj+cMRC4wHHej37U/L8p9z36xDDKuE4vAC+A=",
+        "lastModified": 1798593686,
+        "narHash": "sha256-rV7ZdjNcaGWcDr61op9wn4HPdM97qlBH/4Nmq6w/fUg=",
         "owner": "ai-openshell",
         "repo": "openshell",
-        "rev": "50f561c758aac89504b573e7c2b61adc054e4325",
+        "rev": "8805a42d91ce1eb1f11c4a5ec88f86d38c96e0bf",
         "type": "github"
       },
       "original": {
         "owner": "ai-openshell",
-        "ref": "v0.1.15-pre.5",
+        "ref": "v0.1.15",
         "repo": "openshell",
         "type": "github"
       }
