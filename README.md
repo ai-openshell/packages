@@ -6,6 +6,38 @@ The OpenShell Debian and RPM packages install the `openshell` CLI and the
 `openshelld` gateway. You can run sandboxes locally with Docker, Podman
 or microVMs.
 
+## How this repository fits with the others
+
+OpenShell is built from three repositories.
+
+- [ai-openshell/openshell](https://github.com/ai-openshell/openshell) holds the
+  core: the CLI, the gateway, the sandbox and supervisor runtime, the policy
+  engine and the test infrastructure.
+- [ai-openshell/desktop](https://github.com/ai-openshell/desktop) holds the
+  Docker, Podman and VM compute drivers and `openshelld`, the gateway binary
+  with those drivers linked in. It depends on core's crates through Git
+  dependencies locked to one core revision.
+- This repository builds the installable packages from those sources and pins
+  the runtime artifacts they ship: the guest kernel, the sandbox executable
+  and the supervisor.
+
+Desktop pins core, and this repository pins Desktop. To move to a new release,
+follow [Update the sources](#update-the-sources).
+
+To report a problem or ask a question, open an issue in the repository that
+owns the code, or join the [CNCF Slack](https://slack.cncf.io/) and post in
+[#openshell-dev](https://cloud-native.slack.com/archives/C0B6Y8WQHU1).
+
+This repository builds the Debian package and the RPM today. These are planned
+or in progress and are not available yet:
+
+- A snap package.
+- An Apple silicon macOS install through `install.sh`, which also lets core's
+  installer be retired. Until then, macOS installs use core's installer.
+
+To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md). Sign off every commit
+and get an approval from a code owner.
+
 ## Install OpenShell
 
 On Debian or Ubuntu with APT, or Fedora with DNF, run this command
