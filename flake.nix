@@ -20,7 +20,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     desktop = {
-      url = "github:ai-openshell/desktop/v0.1.15";
+      url = "github:ai-openshell/desktop/v0.1.16-pre.2";
       inputs.flake-parts.follows = "flake-parts";
       inputs.treefmt-nix.follows = "treefmt-nix";
     };
