@@ -24,6 +24,7 @@ BuildRequires:  systemd-rpm-macros
 BuildRequires:  z3-devel >= 4.13.3
 
 Requires:       e2fsprogs >= 1.43
+Requires:       openssh-clients
 Recommends:     (podman or moby-engine or docker-ce)
 Obsoletes:      openshell-gateway < %{version}-%{release}
 
