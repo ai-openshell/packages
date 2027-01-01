@@ -76,6 +76,41 @@
             playbooks = [ "${./playbooks/rpm.yaml}" ];
             inputs.openshell_rpm = "openshell.rpm";
           }
+          # The gateway image tests install a package only for its CLI, then run
+          # the gateway from the image.
+          {
+            name = "image-docker";
+            playbooks = [
+              "${./playbooks/cli-deb.yaml}"
+              "${./playbooks/image-docker.yaml}"
+            ];
+            inputs = {
+              openshell_deb = "openshell.deb";
+              gateway_image = "gateway-image.tar";
+            };
+          }
+          {
+            name = "image-podman";
+            playbooks = [
+              "${./playbooks/cli-deb.yaml}"
+              "${./playbooks/image-podman.yaml}"
+            ];
+            inputs = {
+              openshell_deb = "openshell.deb";
+              gateway_image = "gateway-image.tar";
+            };
+          }
+          {
+            name = "image-podman-rpm";
+            playbooks = [
+              "${./playbooks/cli-rpm.yaml}"
+              "${./playbooks/image-podman.yaml}"
+            ];
+            inputs = {
+              openshell_rpm = "openshell.rpm";
+              gateway_image = "gateway-image.tar";
+            };
+          }
         ];
         testsuites = [
           "boot"
